@@ -1,0 +1,94 @@
+@theme {
+  /* Curvas: corto y desacelerado, para que nada demore al que entra a trabajar.
+     Se usan con las clases ease-out-quart, ease-spring y ease-settle, o en transition: var(--ease-settle). */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-out-quart);
+
+  /* spring: se pasa un 4% y vuelve (entradas). settle: asentado, para lo que cambia de tamaño. */
+  --ease-spring: linear(
+    0,
+    0.0018,
+    0.0069 1.15%,
+    0.026 2.3%,
+    0.0637,
+    0.1135 5.18%,
+    0.2229 7.78%,
+    0.5977 15.84%,
+    0.7014,
+    0.7904,
+    0.8641,
+    0.9228,
+    0.9676 28.8%,
+    1.0032 31.68%,
+    1.0225,
+    1.0352 36.29%,
+    1.0431 38.88%,
+    1.046 42.05%,
+    1.0448 44.35%,
+    1.0407 47.23%,
+    1.0118 61.63%,
+    1.0025 69.41%,
+    0.9981 80.35%,
+    0.9992 99.94%
+  );
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Animaciones de entrada: corren una vez, cuando el elemento se monta.
+     Para repetirlas hay que remontarlo (cambiarle el key). Usarlas siempre con motion-safe:,
+     por ejemplo className="motion-safe:animate-enter".
+     enter: aparece subiendo 6px. Tarjetas, chips, páginas.
+     reveal: aparece bajando 3px. Mensajes de error o ayudas bajo un campo.
+     swap: cambia el contenido de un panel (con key del ítem mostrado).
+     row-in: fila de una tabla; las filas se escalonan con animation-delay (ver SelectableRow).
+     results-in: bloque de resultados que se vuelve a mostrar al cambiar un filtro (con key).
+     skeleton: pulso continuo de un placeholder de carga. */
+  --animate-enter: enter 220ms var(--ease-out-quart) both;
+  --animate-reveal: reveal 160ms var(--ease-out-quart) both;
+
+  --animate-swap: swap 460ms var(--ease-spring);
+  --animate-row-in: row-in 560ms var(--ease-spring) both;
+  --animate-results-in: results-in 600ms var(--ease-spring);
+  --animate-skeleton: skeleton 1.4s ease-in-out infinite;
+
+  @keyframes swap {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      translate: 0 -10px;
+    }
+  }
+
+  @keyframes results-in {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+
+  @keyframes skeleton {
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+}
