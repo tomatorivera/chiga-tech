@@ -535,4 +535,6 @@ backend/Chiga.Api/keys/
 !.claude/skills/archify/bin/
 .claude/skills/archify/examples/*.html
 .impeccable/critique
+**/.impeccable/hook.cache.json
+**/.impeccable/config.local.json
 .playwright-mcp
