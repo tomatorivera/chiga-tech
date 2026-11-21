@@ -29,7 +29,7 @@ export function FamilySection({
       >
         <Layers size={26} strokeWidth={1.8} className="max-[639px]:size-5" />
       </span>
-      <div className="flex flex-col gap-1 self-center">
+      <hgroup className="flex flex-col gap-1 self-center">
         <h2
           id={tituloId}
           className="font-display text-[30px] leading-[1.1] font-bold tracking-tight max-[639px]:text-2xl"
@@ -48,9 +48,9 @@ export function FamilySection({
             </span>
           )}
         </p>
-      </div>
+      </hgroup>
 
-      <div className="col-span-full flex flex-col gap-3">{children}</div>
+      <ul className="col-span-full flex flex-col gap-3">{children}</ul>
     </section>
   );
 }

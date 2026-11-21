@@ -57,10 +57,7 @@ export function ProductFilters({
   const cantidadVisibles = filtrarProductos(productos, filtros).length;
 
   return (
-    <div
-      role="search"
-      className="flex flex-wrap items-end gap-x-6 gap-y-4 min-[1280px]:max-[1365px]:gap-x-4 min-[1280px]:flex-nowrap"
-    >
+    <search className="flex flex-wrap items-end gap-x-6 gap-y-4 min-[1280px]:max-[1365px]:gap-x-4 min-[1280px]:flex-nowrap">
       <SearchField
         ref={inputRef}
         label="Buscar producto"
@@ -69,9 +66,7 @@ export function ProductFilters({
         placeholder="Buscá nombre o código"
         className="basis-full min-[640px]:max-w-160 min-[1280px]:min-w-72 min-[1280px]:flex-[1_1_0%] min-[1280px]:basis-auto"
       />
-      <p role="status" className="sr-only">
-        {describirResultados(cargando, cantidadVisibles)}
-      </p>
+      <output className="sr-only">{describirResultados(cargando, cantidadVisibles)}</output>
 
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4 max-[639px]:basis-full min-[1280px]:max-[1365px]:gap-x-4 min-[1280px]:flex-nowrap">
         <SelectField
@@ -90,6 +85,6 @@ export function ProductFilters({
           className="max-[639px]:basis-full"
         />
       </div>
-    </div>
+    </search>
   );
 }

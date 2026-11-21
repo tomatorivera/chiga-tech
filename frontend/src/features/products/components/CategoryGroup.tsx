@@ -28,7 +28,7 @@ export function CategoryGroup({
   const tituloId = `${id}-titulo`;
 
   return (
-    <div className="flex flex-col rounded-2xl bg-surface-sunken p-2 max-[639px]:p-1.5">
+    <li className="flex flex-col rounded-2xl bg-surface-sunken p-2 max-[639px]:p-1.5">
       <h3>
         <button
           type="button"
@@ -104,6 +104,6 @@ export function CategoryGroup({
           </table>
         </div>
       </Collapsible>
-    </div>
+    </li>
   );
 }

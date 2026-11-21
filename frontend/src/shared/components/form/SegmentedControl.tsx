@@ -1,4 +1,3 @@
-import { useId } from "react";
 import type { SegmentedOption } from "../../types/components.types";
 import { toneTextClassName } from "../../utils/tone";
 
@@ -17,20 +16,13 @@ export function SegmentedControl<T extends string>({
   onChange,
   className = "",
 }: SegmentedControlProps<T>) {
-  const labelId = useId();
   const selectedIndex = options.findIndex((option) => option.value === value);
   const markerWidth = `calc((100% - ${8 + (options.length - 1) * 4}px) / ${options.length})`;
 
   return (
-    <div className={`flex min-w-0 max-w-full flex-col gap-2 ${className}`}>
-      <span id={labelId} className="field-label">
-        {label}
-      </span>
-      <div
-        role="group"
-        aria-labelledby={labelId}
-        className="relative inline-grid max-w-full auto-cols-fr grid-flow-col gap-1 overflow-x-auto rounded-[10px] bg-surface-sunken p-1 scrollbar-none max-[639px]:grid"
-      >
+    <fieldset className={`flex min-w-0 max-w-full flex-col ${className}`}>
+      <legend className="field-label mb-2 p-0">{label}</legend>
+      <div className="relative inline-grid max-w-full auto-cols-fr grid-flow-col gap-1 overflow-x-auto rounded-[10px] bg-surface-sunken p-1 scrollbar-none max-[639px]:grid">
         <span
           aria-hidden="true"
           className="absolute top-1 bottom-1 left-1 rounded-[7px] bg-surface shadow-[0_1px_3px_rgb(23_59_50/0.14)] transition-transform duration-560 ease-spring motion-reduce:transition-none"
@@ -66,6 +58,6 @@ export function SegmentedControl<T extends string>({
           </button>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 }

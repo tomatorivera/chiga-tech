@@ -95,8 +95,8 @@ export function DetailPanel({ id, panel, title, context, actions, children }: De
             <div key={shown.id} className="flex min-h-full flex-col motion-safe:animate-swap">
               <div className="flex flex-col gap-5 p-6">
                 {/* El botón de cerrar va junto al título, así es lo siguiente al tabular. */}
-                <div className="flex items-start gap-3">
-                  <div className="flex min-w-0 flex-col gap-2">
+                <header className="flex items-start gap-3">
+                  <hgroup className="flex min-w-0 flex-col gap-2">
                     {context && <p className="text-sm text-muted">{context}</p>}
                     <h2
                       id={titleId}
@@ -105,7 +105,7 @@ export function DetailPanel({ id, panel, title, context, actions, children }: De
                     >
                       {title}
                     </h2>
-                  </div>
+                  </hgroup>
                   <Button
                     variant="ghost"
                     icon={X}
@@ -114,7 +114,7 @@ export function DetailPanel({ id, panel, title, context, actions, children }: De
                     onClick={close}
                     className="ml-auto flex-none"
                   />
-                </div>
+                </header>
                 {children}
               </div>
               {actions && (
