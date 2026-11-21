@@ -1,9 +1,32 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { productosDeEjemplo } from "./services/productos.mock-data";
 import { productosService } from "./services/productos.service";
 import { ProductsPage } from "./ProductsPage";
+
+const nombreProducto = "Ver detalles de AMD Ryzen 5 7600";
+const panelProducto = { name: "AMD Ryzen 5 7600" };
+
+const leerCodigo = async (codigo: string, producto: string, enter: boolean) => {
+  const busqueda = screen.getByRole<HTMLInputElement>("searchbox", { name: "Buscar producto" });
+  busqueda.focus();
+  fireEvent.change(busqueda, { target: { value: codigo } });
+  await waitFor(() => expect(screen.getByRole("complementary", { name: producto })).not.toBeNull());
+  if (enter) expect(fireEvent.keyDown(busqueda, { key: "Enter" })).toBe(false);
+  return busqueda;
+};
+
+const velo = () => document.querySelector("div[aria-hidden='true'].fixed.inset-0");
+
+const simularAncho = (esHoja: boolean) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: esHoja,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+};
 
 describe("ProductsPage", () => {
   beforeEach(() => {
@@ -18,43 +41,443 @@ describe("ProductsPage", () => {
 
   it("muestra productos agrupados por familia y categoría", async () => {
     expect(await screen.findByRole("heading", { name: "Hardware" })).not.toBeNull();
-    expect(screen.getByRole("heading", { name: "CPUs" })).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Ver detalles de AMD Ryzen 5 7600" })).not.toBeNull();
+    expect(screen.getByText("11 productos en 6 categorías")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^CPUs/ })).not.toBeNull();
+    expect(screen.getByRole("button", { name: nombreProducto })).not.toBeNull();
+  });
+
+  it("muestra los indicadores de total y de stock bajo", async () => {
+    await screen.findByRole("heading", { name: "Hardware" });
+
+    expect(screen.getByText("Total de productos").nextElementSibling?.textContent).toBe("15");
+    expect(screen.getByText("13 activos")).not.toBeNull();
+    expect(screen.getByText("Alertas de stock bajo").nextElementSibling?.textContent).toBe("6");
+    expect(screen.getByText("46%")).not.toBeNull();
+  });
+
+  it("mantiene los indicadores fijos al buscar por nombre", async () => {
+    await screen.findByRole("heading", { name: "Hardware" });
+    vi.mocked(productosService.buscar).mockResolvedValue(productosDeEjemplo.slice(0, 2));
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar producto" }), {
+      target: { value: "ryzen" },
+    });
+
+    await waitFor(() => expect(screen.getByText("Mostrando 2 productos filtrados")).not.toBeNull());
+    expect(screen.getByText("Total de productos").nextElementSibling?.textContent).toBe("15");
+    expect(screen.getByText("Alertas de stock bajo").nextElementSibling?.textContent).toBe("6");
+  });
+
+  it("ofrece todas las familias al buscar, con la cantidad de resultados de cada una", async () => {
+    await screen.findByRole("heading", { name: "Hardware" });
+    vi.mocked(productosService.buscar).mockResolvedValue(productosDeEjemplo.slice(0, 2));
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar producto" }), {
+      target: { value: "ryzen" },
+    });
+
+    await waitFor(() => expect(screen.getByText("Mostrando 2 productos filtrados")).not.toBeNull());
+    const opciones = within(screen.getByRole("combobox", { name: "Familia" }))
+      .getAllByRole("option")
+      .map((opcion) => opcion.textContent);
+    expect(opciones).toEqual(["Todas las familias (2)", "Hardware (2)", "Periféricos (0)"]);
+  });
+
+  it("abre solo la primera categoría de cada familia y deja plegar o desplegar las demás", async () => {
+    await screen.findByRole("heading", { name: "Hardware" });
+    const almacenamiento = screen.getByRole("button", { name: /^Almacenamiento/ });
+    const cpus = screen.getByRole("button", { name: /^CPUs/ });
+
+    expect(almacenamiento.getAttribute("aria-expanded")).toBe("true");
+    expect(cpus.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(cpus);
+    expect(cpus.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.click(almacenamiento);
+    expect(almacenamiento.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("al filtrar abre todas las categorías con resultados y lo avisa en cada familia", async () => {
+    await screen.findByRole("heading", { name: "Hardware" });
+
+    fireEvent.click(screen.getByRole("button", { name: /^Stock bajo/ }));
+
+    expect(screen.getByRole("button", { name: /^Stock bajo/ }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByText("Mostrando 4 productos filtrados")).not.toBeNull();
+    expect(screen.getByText("Mostrando 2 productos filtrados")).not.toBeNull();
+    for (const categoria of screen.getAllByRole("button", { name: /con stock bajo$/ })) {
+      expect(categoria.getAttribute("aria-expanded")).toBe("true");
+    }
+    expect(screen.queryByRole("button", { name: nombreProducto })).toBeNull();
+  });
+
+  it("muestra el estado y la cantidad de cada opción del filtro", async () => {
+    await screen.findByRole("heading", { name: "Hardware" });
+    const grupo = screen.getByRole("group", { name: "Estado" });
+
+    expect(within(grupo).getByRole("button", { name: "Todos (15)" })).not.toBeNull();
+    expect(within(grupo).getByRole("button", { name: "Stock bajo (6)" })).not.toBeNull();
+    expect(within(grupo).getByRole("button", { name: "Inactivos (2)" })).not.toBeNull();
   });
 
   it("abre el detalle con una fila y lo cierra con la X o Escape", async () => {
-    const nombreProducto = "Ver detalles de AMD Ryzen 5 7600";
     const filaProducto = await screen.findByRole("button", { name: nombreProducto });
     fireEvent.click(filaProducto);
-    expect(screen.getByRole("complementary", { name: "AMD Ryzen 5 7600" })).not.toBeNull();
+    expect(screen.getByRole("complementary", panelProducto)).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Cerrar el panel" }));
     await waitFor(() => {
-      expect(screen.queryByRole("complementary", { name: "AMD Ryzen 5 7600" })).toBeNull();
+      expect(screen.queryByRole("complementary", panelProducto)).toBeNull();
       expect(document.activeElement).toBe(filaProducto);
     });
 
     fireEvent.click(filaProducto);
     fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() =>
-      expect(screen.queryByRole("complementary", { name: "AMD Ryzen 5 7600" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("complementary", panelProducto)).toBeNull());
 
     fireEvent.click(screen.getByRole("button", { name: nombreProducto }));
     fireEvent.click(screen.getByRole("button", { name: nombreProducto }));
+    await waitFor(() => expect(screen.queryByRole("complementary", panelProducto)).toBeNull());
+  });
+
+  it("abre el detalle al hacer clic en cualquier parte de la fila", async () => {
+    await screen.findByRole("button", { name: nombreProducto });
+
+    fireEvent.click(screen.getByText("$ 320.000"));
+
+    expect(screen.getByRole("complementary", panelProducto)).not.toBeNull();
+  });
+
+  it("lleva el foco al título del panel al abrirlo desde una fila y marca la fila elegida", async () => {
+    const filaProducto = await screen.findByRole("button", { name: nombreProducto });
+    fireEvent.click(filaProducto);
+
     await waitFor(() =>
-      expect(screen.queryByRole("complementary", { name: "AMD Ryzen 5 7600" })).toBeNull(),
+      expect(document.activeElement).toBe(screen.getByRole("heading", panelProducto)),
+    );
+    expect(filaProducto.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("cierra el panel al tocar el fondo oscuro de la hoja", async () => {
+    fireEvent.click(await screen.findByRole("button", { name: nombreProducto }));
+
+    const fondo = document.querySelector("div[aria-hidden='true'].fixed.inset-0");
+    if (!fondo) throw new Error("No se encontró el fondo de la hoja");
+    fireEvent.click(fondo);
+
+    await waitFor(() => expect(screen.queryByRole("complementary", panelProducto)).toBeNull());
+  });
+
+  it("muestra el aviso de stock bajo y deja sin efecto las acciones todavía no disponibles", async () => {
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Ver detalles de AMD Radeon RX 7600" }),
+    );
+    const panel = screen.getByRole("complementary", { name: "AMD Radeon RX 7600" });
+
+    expect(within(panel).getByRole("note").textContent).toContain(
+      "Queda 1 unidad y el mínimo es 2 unidades.",
+    );
+    for (const accion of ["Ajustar stock", "Dar de baja", "Editar producto"]) {
+      expect(within(panel).getByRole("button", { name: accion }).hasAttribute("disabled")).toBe(
+        true,
+      );
+    }
+  });
+
+  it("usa el singular cuando falta una sola unidad", async () => {
+    await screen.findByRole("button", { name: nombreProducto });
+    fireEvent.click(screen.getByRole("button", { name: "Ver detalles de Kingston NV3 2TB" }));
+    const panel = screen.getByRole("complementary", { name: "Kingston NV3 2TB" });
+
+    expect(within(panel).getByText("Falta 1 unidad")).not.toBeNull();
+    expect(within(panel).getByRole("note").textContent).toContain(
+      "Se vendió 1 unidad más de las que había.",
     );
   });
 
+  it("muestra el motivo de baja de un producto inactivo", async () => {
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Ver detalles de Intel Core i3-12100F" }),
+    );
+    const panel = screen.getByRole("complementary", { name: "Intel Core i3-12100F" });
+
+    expect(within(panel).getByText("Motivo de baja: Producto discontinuado.")).not.toBeNull();
+    expect(within(panel).getByRole("button", { name: "Reactivar" })).not.toBeNull();
+  });
+
   it("abre el detalle automáticamente al buscar un código de barras exacto", async () => {
-    await screen.findByRole("button", { name: "Ver detalles de AMD Ryzen 5 7600" });
+    await screen.findByRole("button", { name: nombreProducto });
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar producto" }), {
       target: { value: "7791234500011" },
     });
 
-    await waitFor(() =>
-      expect(screen.getByRole("complementary", { name: "AMD Ryzen 5 7600" })).not.toBeNull(),
+    await waitFor(() => expect(screen.getByRole("complementary", panelProducto)).not.toBeNull());
+  });
+
+  it("no muestra los códigos de barras en la tabla y los deja en el detalle", async () => {
+    await screen.findByRole("button", { name: nombreProducto });
+
+    expect(screen.queryByRole("columnheader", { name: /Códigos/ })).toBeNull();
+    expect(screen.queryByText("7791234500011")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ver detalles de NVIDIA GeForce RTX 5060" }),
     );
+    const panel = screen.getByRole("complementary", { name: "NVIDIA GeForce RTX 5060" });
+
+    expect(within(panel).getByText("Tiene 2 códigos de barras")).not.toBeNull();
+    expect(within(panel).getByText("0097855141122")).not.toBeNull();
+  });
+
+  it("alinea a la derecha el stock, como el precio, y nombra cada tabla con su familia y categoría", async () => {
+    await screen.findByRole("button", { name: nombreProducto });
+
+    for (const encabezado of screen.getAllByRole("columnheader", { name: "Stock restante" })) {
+      expect(encabezado.className).toContain("text-right");
+    }
+    expect(screen.getByRole("table", { name: "Hardware Almacenamiento" })).not.toBeNull();
+    expect(screen.getAllByRole("columnheader", { name: "Nombre del producto" })).not.toHaveLength(
+      0,
+    );
+  });
+});
+
+describe("ProductsPage teclado y búsqueda", () => {
+  beforeEach(() => {
+    vi.spyOn(productosService, "buscar").mockResolvedValue(productosDeEjemplo);
+    render(<ProductsPage />);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("deja el botón de cerrar justo después del título en el orden de tabulación", async () => {
+    fireEvent.click(await screen.findByRole("button", { name: nombreProducto }));
+    const titulo = screen.getByRole("heading", panelProducto);
+    const panel = screen.getByRole("complementary", panelProducto);
+    const [primerEnfocable] = panel.querySelectorAll("button:not([disabled])");
+
+    expect(primerEnfocable).toBe(screen.getByRole("button", { name: "Cerrar el panel" }));
+    expect(titulo.compareDocumentPosition(primerEnfocable) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("ofrece borrar la búsqueda solo si hay texto y devuelve el foco al campo", async () => {
+    await screen.findByRole("button", { name: nombreProducto });
+    const busqueda = screen.getByRole<HTMLInputElement>("searchbox", { name: "Buscar producto" });
+    expect(screen.queryByRole("button", { name: "Borrar búsqueda" })).toBeNull();
+
+    fireEvent.change(busqueda, { target: { value: "ryzen" } });
+    fireEvent.click(screen.getByRole("button", { name: "Borrar búsqueda" }));
+
+    expect(busqueda.value).toBe("");
+    expect(document.activeElement).toBe(busqueda);
+    expect(screen.queryByRole("button", { name: "Borrar búsqueda" })).toBeNull();
+  });
+});
+
+describe("ProductsPage con el lector de códigos de barras", () => {
+  const codigoRyzen = "7791234500011";
+  const codigoI5 = "7791234500013";
+
+  beforeEach(() => {
+    vi.spyOn(productosService, "buscar").mockResolvedValue(productosDeEjemplo);
+    render(<ProductsPage />);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it.each([true, false])(
+    "encuentra el producto de la segunda lectura seguida (Enter al final: %s)",
+    async (enter) => {
+      await screen.findByRole("button", { name: nombreProducto });
+
+      const busqueda = await leerCodigo(codigoRyzen, "AMD Ryzen 5 7600", enter);
+      expect(document.activeElement).toBe(busqueda);
+
+      await leerCodigo(codigoI5, "Intel Core i5-14400F", enter);
+      expect(document.activeElement).toBe(busqueda);
+    },
+  );
+
+  it("deja el foco en la búsqueda con el texto seleccionado para reemplazarlo en la próxima lectura", async () => {
+    await screen.findByRole("button", { name: nombreProducto });
+
+    const busqueda = await leerCodigo(codigoRyzen, "AMD Ryzen 5 7600", false);
+
+    expect(document.activeElement).toBe(busqueda);
+    await waitFor(() => {
+      expect(busqueda.selectionStart).toBe(0);
+      expect(busqueda.selectionEnd).toBe(codigoRyzen.length);
+    });
+  });
+});
+
+describe("ProductsPage con búsquedas en curso", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("mantiene los resultados anteriores, marcados como ocupados, mientras busca de nuevo", async () => {
+    const buscar = vi.spyOn(productosService, "buscar").mockResolvedValue(productosDeEjemplo);
+    render(<ProductsPage />);
+
+    expect(screen.getByRole("status", { name: "Cargando productos" })).not.toBeNull();
+    await screen.findByRole("button", { name: nombreProducto });
+
+    buscar.mockReturnValueOnce(new Promise(() => undefined));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar producto" }), {
+      target: { value: "ryzen" },
+    });
+
+    const lista = screen.getByRole("region", { name: "Lista de productos" });
+    await waitFor(() => expect(lista.getAttribute("aria-busy")).toBe("true"));
+    expect(screen.getByRole("button", { name: nombreProducto })).not.toBeNull();
+    expect(screen.queryByRole("status", { name: "Cargando productos" })).toBeNull();
+  });
+});
+
+describe("ProductsPage tras una búsqueda sin resultados", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("no vuelve a mostrar el esqueleto de carga al buscar de nuevo", async () => {
+    const buscar = vi.spyOn(productosService, "buscar").mockResolvedValue([]);
+    render(<ProductsPage />);
+    await screen.findByText("No hay productos con estos filtros.");
+
+    buscar.mockReturnValueOnce(new Promise(() => undefined));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar producto" }), {
+      target: { value: "ryzen" },
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Lista de productos" }).getAttribute("aria-busy"),
+      ).toBe("true"),
+    );
+    expect(screen.queryByRole("status", { name: "Cargando productos" })).toBeNull();
+  });
+});
+
+describe("ProductsPage con la hoja desde abajo (menos de 1100px)", () => {
+  beforeEach(() => {
+    vi.spyOn(productosService, "buscar").mockResolvedValue(productosDeEjemplo);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("abre un diálogo modal que deja inerte el fondo, bloquea el scroll y lleva el foco al título", async () => {
+    simularAncho(true);
+    render(<ProductsPage />);
+    const fila = await screen.findByRole("button", { name: nombreProducto });
+    fireEvent.click(fila);
+
+    const dialogo = screen.getByRole("dialog", panelProducto);
+    expect(dialogo.getAttribute("aria-modal")).toBe("true");
+    expect(screen.getByLabelText("Buscar producto").closest("[inert]")).not.toBeNull();
+    expect(fila.closest("[inert]")).not.toBeNull();
+    expect(dialogo.closest("[inert]")).toBeNull();
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(velo()?.className).toContain("opacity-100");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", panelProducto)),
+    );
+  });
+
+  it("al cerrarse con Escape devuelve el foco a la fila y libera el fondo", async () => {
+    simularAncho(true);
+    render(<ProductsPage />);
+    const fila = await screen.findByRole("button", { name: nombreProducto });
+    fireEvent.click(fila);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    await waitFor(() => expect(document.activeElement).toBe(fila));
+    expect(screen.getByLabelText("Buscar producto").closest("[inert]")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it.each([true, false])(
+    "si se abre con un código de barras no bloquea el fondo y la búsqueda sigue leyendo (Enter al final: %s)",
+    async (enter) => {
+      simularAncho(true);
+      render(<ProductsPage />);
+      await screen.findByRole("button", { name: nombreProducto });
+
+      const busqueda = await leerCodigo("7791234500011", "AMD Ryzen 5 7600", enter);
+
+      expect(document.activeElement).toBe(busqueda);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(busqueda.closest("[inert]")).toBeNull();
+      expect(document.body.style.overflow).toBe("");
+      expect(velo()?.className).not.toContain("opacity-100");
+      await waitFor(() => {
+        expect(busqueda.selectionStart).toBe(0);
+        expect(busqueda.selectionEnd).toBe(13);
+      });
+
+      await leerCodigo("7791234500013", "Intel Core i5-14400F", enter);
+      expect(document.activeElement).toBe(busqueda);
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("complementary", panelProducto)).toBeNull());
+    },
+  );
+
+  it("mantiene el foco dentro de la hoja al tabular", async () => {
+    simularAncho(true);
+    render(<ProductsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: nombreProducto }));
+    const titulo = await screen.findByRole("heading", panelProducto);
+    const cerrar = screen.getByRole("button", { name: "Cerrar el panel" });
+
+    await waitFor(() => expect(document.activeElement).toBe(titulo));
+    expect(fireEvent.keyDown(titulo, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(cerrar);
+    expect(fireEvent.keyDown(cerrar, { key: "Tab" })).toBe(false);
+    expect(document.activeElement).toBe(cerrar);
+  });
+
+  it("con el panel en línea no bloquea nada", async () => {
+    simularAncho(false);
+    render(<ProductsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: nombreProducto }));
+
+    expect(screen.getByRole("complementary", panelProducto)).not.toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Buscar producto").closest("[inert]")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+  });
+});
+
+describe("ProductsPage sin resultados", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("dice por qué no hay productos y ofrece volver a ver todos", async () => {
+    vi.spyOn(productosService, "buscar").mockResolvedValue([]);
+    render(<ProductsPage />);
+
+    expect(await screen.findByText("No hay productos con estos filtros.")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Mostrar todos los productos" })).not.toBeNull();
   });
 });

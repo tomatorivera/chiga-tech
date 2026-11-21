@@ -24,6 +24,7 @@ export function obtenerEstadoStock(stock: number, minimo: number): EstadoStock {
 }
 
 export function obtenerTextoStock(stock: number): string {
+  if (stock === -1) return "Falta 1";
   if (stock < 0) return `Faltan ${Math.abs(stock)}`;
   if (stock === 1) return "Queda 1";
   if (stock === 0) return "Sin stock";

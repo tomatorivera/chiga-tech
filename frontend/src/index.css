@@ -19,6 +19,10 @@
   --color-line-strong: #c6d2c8;
   /* Borde de los campos: debe contrastar 3:1 con la superficie para que se vea el control */
   --color-line-control: #86918a;
+  --color-surface-sunken: #eef1ea;
+  --color-band: #e3e8e0;
+  --color-selected: rgb(82 120 99 / 0.09);
+  --color-accent-soft: rgb(199 231 126 / 0.5);
 
   /* Acción principal y foco */
   --color-primary: #285644;
@@ -46,8 +50,69 @@
   --default-transition-duration: 160ms;
   --default-transition-timing-function: var(--ease-out-quart);
 
+  /* Resorte que se pasa un 4% y vuelve; el asentado es para lo que cambia de tamaño */
+  --ease-spring: linear(
+    0,
+    0.0018,
+    0.0069 1.15%,
+    0.026 2.3%,
+    0.0637,
+    0.1135 5.18%,
+    0.2229 7.78%,
+    0.5977 15.84%,
+    0.7014,
+    0.7904,
+    0.8641,
+    0.9228,
+    0.9676 28.8%,
+    1.0032 31.68%,
+    1.0225,
+    1.0352 36.29%,
+    1.0431 38.88%,
+    1.046 42.05%,
+    1.0448 44.35%,
+    1.0407 47.23%,
+    1.0118 61.63%,
+    1.0025 69.41%,
+    0.9981 80.35%,
+    0.9992 99.94%
+  );
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+
   --animate-enter: enter 220ms var(--ease-out-quart) both;
   --animate-reveal: reveal 160ms var(--ease-out-quart) both;
+
+  --animate-swap: swap 460ms var(--ease-spring);
+  --animate-row-in: row-in 560ms var(--ease-spring) both;
+  --animate-results-in: results-in 600ms var(--ease-spring);
+  --animate-skeleton: skeleton 1.4s ease-in-out infinite;
+
+  @keyframes swap {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  @keyframes row-in {
+    from {
+      opacity: 0;
+      translate: 0 -10px;
+    }
+  }
+
+  @keyframes results-in {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+
+  @keyframes skeleton {
+    50% {
+      opacity: 0.55;
+    }
+  }
 
   @keyframes enter {
     from {
@@ -73,4 +138,9 @@
     radial-gradient(farthest-side at 50% 100%, rgb(5 20 16 / 0.55), transparent) bottom / 100% 10px
       no-repeat scroll;
   background-color: var(--color-brand);
+}
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
 }

@@ -20,7 +20,8 @@ describe("obtenerEstadoStock", () => {
   });
 
   it.each([
-    [-1, "Faltan 1"],
+    [-3, "Faltan 3"],
+    [-1, "Falta 1"],
     [0, "Sin stock"],
     [1, "Queda 1"],
     [4, "Quedan 4"],

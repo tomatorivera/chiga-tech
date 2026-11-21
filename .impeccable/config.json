@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "frontend/src/features/products/components/ProductsTable.tsx"
+        ],
+        "createdAt": "2026-11-18T13:13:47.719Z",
+        "reason": "agent triage: border-b-8 is transparent with bg-clip-padding, used as spacing under the header band, not an accent stripe"
+      }
+    ]
+  }
+}

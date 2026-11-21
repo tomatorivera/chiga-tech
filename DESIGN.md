@@ -114,7 +114,7 @@ Patrones:
 
 - **Plegar y desplegar:** la sección anima su altura y lo de abajo se desliza; el contenido no se desmonta al cerrar, se desvanece y deja de ser alcanzable con `Tab`. Al abrir, las filas caen escalonadas.
 - **Panel de detalle:** su lugar crece y la lista se angosta deslizándose, mientras el panel entra desde la derecha. Al cerrar hace lo mismo al revés, mostrando el último elemento mientras sale. Al pasar de un elemento a otro, el contenido se renueva subiendo 10px.
-- **Hoja desde abajo (celular):** sube con resorte y el fondo oscuro aparece de a poco. Debajo de la hoja hay blanco de sobra para que el rebote no deje un hueco.
+- **Hoja desde abajo (celular):** sube con resorte y, cuando es modal, el fondo oscuro aparece de a poco. Debajo de la hoja hay blanco de sobra para que el rebote no deje un hueco.
 - **Resultados al filtrar:** entran subiendo 14px; los contadores no se animan.
 
 Siempre con `motion-safe:` (en Motion, `MotionConfig reducedMotion="user"`): con movimiento reducido, todo cambia directo. Nada se mueve por hacer scroll y nada parpadea.
@@ -159,13 +159,13 @@ Como no hay bordes que ordenen, el espacio no se ahorra: si un bloque se siente 
 
 ### Zona de contenido
 
-- Arriba, a todo el ancho, los indicadores (KPI) si los hay y la búsqueda con sus filtros. Máximo cuatro indicadores por fila, en cualquier pantalla donde aporten un dato que sirva tener a mano para la tarea de esa vista; si solo decoran, no van.
+- Arriba, a todo el ancho, los indicadores (KPI) si los hay y la búsqueda con sus filtros. Desde 1280px, la búsqueda y sus filtros van en una sola fila (en Productos: búsqueda, familia y estado), para dejar lugar a la lista en 768px de alto; por debajo se apilan. Máximo cuatro indicadores por fila, en cualquier pantalla donde aporten un dato que sirva tener a mano para la tarea de esa vista; si solo decoran, no van. Los indicadores miden el catálogo: no cambian con la búsqueda ni con los filtros.
 - Diseño de dos columnas cuando hay un elemento en curso (una venta, un producto o un cliente seleccionado): la lista a la izquierda (flexible) y el panel de detalle a la derecha, de 400px. El detalle muestra todo lo necesario sin otra pantalla.
-- El panel de detalle arranca a la altura del primer grupo de la lista, no de los indicadores ni de la búsqueda, y queda fijo a 16px del borde superior al hacer scroll. Abrirlo angosta la lista, no los indicadores ni la búsqueda.
+- El panel de detalle arranca a la altura del primer grupo de la lista, no de los indicadores ni de la búsqueda, y queda fijo a 16px del borde superior al hacer scroll. Abrirlo angosta la lista, no los indicadores ni la búsqueda. Abierto desde una fila, el foco va a su título y el botón de cerrar es lo siguiente en el orden de tabulación; el botón va junto al título, no flotando sobre el contenido.
 
 ### Celular
 
-Por debajo de 1100px el panel de detalle pasa a ser una hoja que sube desde abajo, con fondo oscuro detrás; por debajo de 640px la pantalla se adapta a celular. Se sacrifican detalles para ganar espacio, nunca datos: lo que se saca de la lista sigue en el detalle.
+Por debajo de 1100px el panel de detalle pasa a ser una hoja modal que sube desde abajo, con fondo oscuro detrás (`role="dialog"` y `aria-modal`; entre 640 y 1099px no pasa de `max-w-xl` y va centrada): el resto de la pantalla queda inerte y sin scroll, el foco queda atrapado en la hoja y va a su título, `Esc` o el fondo la cierran y el foco vuelve al elemento que la abrió. Eso vale cuando se abre desde una fila; si se abre al leer un código de barras, la hoja se muestra sin fondo oscuro ni bloqueo y la búsqueda conserva el foco: la página reserva el alto de la hoja al final y sube la búsqueda para que no quede tapada. En escritorio el panel en línea no bloquea nada; por debajo de 640px la pantalla se adapta a celular. Se sacrifican detalles para ganar espacio, nunca datos: lo que se saca de la lista sigue en el detalle.
 
 - Márgenes de 16px y separación entre bloques de 32px. El título de página baja a 30px y las acciones del encabezado se reparten el ancho.
 - Los indicadores van de a dos por fila, más compactos.
@@ -203,7 +203,8 @@ Siguen el patrón ya construido en `LoginForm.tsx`:
 
 ### Búsqueda
 
-- Es la entrada principal de casi todo el sistema. Ancho amplio, ícono `Search`, placeholder que dice qué se puede buscar ("Buscá por nombre o código de barras").
+- Es la entrada principal de casi todo el sistema. Ancho amplio, ícono `Search`, placeholder corto que dice qué se puede buscar ("Buscá nombre o código"). Con texto, un botón "Borrar búsqueda" de 44px (ícono `X`, `text-ink-soft`) limpia el campo y le devuelve el foco; la "×" nativa del navegador se oculta.
+- Con el lector de códigos de barras, si el código coincide con un producto se abre su detalle sin sacar el foco de la búsqueda, también en la hoja de menos de 1100px, y el texto queda seleccionado, así la lectura siguiente lo reemplaza; `Enter` no hace nada.
 - Muestra su atajo como tecla visible (`kbd`): `/` o `F2` enfoca la búsqueda.
 - En la pantalla de venta recibe el foco al abrirla y vuelve a tenerlo después de agregar cada producto, para que el lector de código de barras funcione siempre.
 - Busca mientras se escribe; sin resultados, lo dice en palabras y ofrece la siguiente acción ("No hay productos con 'ssd 2tb'. Probá con otro nombre").
@@ -216,7 +217,7 @@ Siguen el patrón ya construido en `LoginForm.tsx`:
   - **Con línea:** filas de 56px separadas por `border-b border-line`, la última sin línea. Para tablas densas o con muchas filas parecidas, donde el ojo necesita una guía para seguir la fila (movimientos, comprobantes).
 - Encabezado sobre una banda `bg-band` de 44px con esquinas `rounded-lg`, en `text-sm font-medium text-ink-soft`, sin mayúsculas sostenidas, separado 8px de la primera fila para que no choque con el hover.
 - Importes y cantidades alineados a la derecha con `tabular-nums`; texto a la izquierda.
-- Fila al pasar el mouse: `bg-canvas`; fila elegida: `bg-selected`. Si la fila abre un detalle, toda la fila es clickeable y alcanzable con teclado, y lleva al final una flecha (`CircleArrowRight` en `line-control`, `brand` si está elegida).
+- Fila al pasar el mouse: `bg-canvas`; fila elegida: `bg-selected`, sin marca en el borde. Si la fila abre un detalle, toda la fila es clickeable y alcanzable con teclado, y lleva al final una flecha (`CircleArrowRight` en `line-control`, `brand` si está elegida).
 - Pocas columnas: las que se necesitan para reconocer y decidir. Lo demás va en el detalle. Si una tabla pasa de seis columnas, sobra alguna.
 - Las listas largas se paginan, con el total en palabras ("Mostrando 25 de 312 productos"); el control de paginación todavía no está diseñado. El catálogo de productos no se pagina (ADR-0007): con un filtro aplicado, cada grupo dice cuántos muestra con el chip de filtro aplicado.
 - Sin casillas de selección múltiple salvo que exista una acción en lote real.
@@ -226,9 +227,10 @@ Siguen el patrón ya construido en `LoginForm.tsx`:
 Para listas que tienen dos niveles naturales, como familias y categorías de productos:
 
 - Cada grupo lleva un ícono de 56px sobre `accent` (`rounded-2xl`, ícono `brand`), el título de grupo y un resumen que no cambia con los filtros ("7 productos en 3 categorías"). Con un filtro aplicado, al lado aparece el chip de filtro aplicado.
-- Los subgrupos van en una tarjeta `surface` de todo el ancho, con relleno de 12px. Cada subgrupo es un botón fantasma de todo el ancho y 56px de alto, con `aria-expanded`: flecha `ChevronRight` que gira 90° al abrir, título de subgrupo, la cantidad ("3 productos") y, si corresponde, la alerta ("1 con stock bajo", en `warning-ink` con su ícono).
+- Cada subgrupo va en su propio contenedor `surface-sunken rounded-2xl` de todo el ancho, con relleno de 8px y 12px entre uno y otro, para que el título y la tabla se distingan del fondo `canvas`. El título del subgrupo es un botón fantasma (hover `canvas`, porque sobre `band` la alerta `warning-ink` no llega a AA) de todo el ancho y 56px de alto, con `aria-expanded`: flecha `ChevronRight` que gira 90° al abrir, título de subgrupo, la cantidad ("3 productos") y, si corresponde, la alerta ("1 con stock bajo", en `warning-ink` con su ícono).
 - Plegados por defecto. Se abren solos el que contiene el elemento seleccionado y, al buscar o filtrar, todos los que tienen resultados, aunque se hayan cerrado a mano.
-- Adentro, la tabla del subgrupo sin línea entre filas.
+- Abajo del título, la tabla del subgrupo en una tarjeta `surface rounded-xl` con relleno de 12px, sin línea entre filas. El título del subgrupo alinea su flecha con el texto de las celdas, y si la alerta baja de línea queda alineada con el título, y cada tabla se nombra con la familia y el subgrupo (`aria-labelledby`).
+- Tabla de productos: nombre, ubicación, precio, stock y flecha. Los códigos de barras solo están en el detalle (la búsqueda los sigue encontrando). El nombre no se trunca: pasa a otra línea cuando la lista se angosta; la ubicación se oculta con una consulta de contenedor cuando la lista mide menos de 768px (con el panel abierto), y con menos de 480px también la flecha y los encabezados pasan a "Precio" y "Stock".
 
 ### Tarjeta de indicador (KPI)
 
@@ -261,7 +263,7 @@ En una lista donde cada fila tiene estado, como activo o inactivo, el estado va 
 
 ### Control segmentado
 
-Para elegir una opción entre pocas que filtran una vista ("Todos · Activos · Bajo stock · Inactivos"):
+Para elegir una opción entre pocas que filtran una vista ("Todos · Activos · Stock bajo · Inactivos"):
 
 - Fondo `surface-sunken` `rounded-[10px]` con 4px de relleno; opciones del mismo ancho, de 40px de alto, en texto regular, con la cantidad entre paréntesis.
 - La opción elegida se marca con un fondo `surface` y sombra suave que se desliza hasta ella con resorte. El texto no cambia de grosor, para que nada salte.
@@ -329,7 +331,7 @@ Es la pantalla más usada y la que más se cuida (RF-37 a RF-42, RNF-03). Sigue 
 
 - **Dinero:** `$ 18.500` con separador de miles de es-AR, sin decimales cuando son cero y con dos cuando no (`$ 18.500,50`). Saldos con palabra: "Debe $ 32.500", "A favor $ 4.000"; no un número negativo en rojo.
 - **Fechas:** `5/11/2026` y `5/11/2026 14:32` en hora de Argentina (RNF-09). En listas recientes, "Hoy 14:32" y "Ayer 18:05".
-- **Cantidades y stock:** con su unidad o con una frase ("Quedan 11", "11 unidades"). Stock negativo se muestra como "Faltan 2".
+- **Cantidades y stock:** con su unidad o con una frase ("Quedan 11", "11 unidades"). Stock negativo se muestra como "Faltan 2" ("Falta 1" en singular).
 - **Nombres completos** en lugar de códigos: "Juan Gómez", no "CLI-0042". El código aparece al lado, en `text-muted`, si hace falta para buscar.
 - **Sin siglas ni jerga** en la interfaz: "Cuenta corriente", no "CC"; "Nota de crédito", no "NC". Los términos son los de `docs/CONTEXT.md`.
 - **Etiqueta y valor juntos:** una cifra nunca aparece sola sin decir qué es.
