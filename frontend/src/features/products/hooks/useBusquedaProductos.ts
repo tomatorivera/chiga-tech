@@ -1,47 +1,51 @@
 import { useEffect, useState } from "react";
+import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import { getErrorMessage } from "../../../shared/lib/http";
 import type { ProductoDTO } from "../models/ProductoDTO";
 import { productosService } from "../services/productos.service";
 
+interface Respuesta {
+  termino: string;
+  productos: ProductoDTO[];
+  error: string | null;
+}
+
 export function useBusquedaProductos() {
   const [busqueda, setBusqueda] = useState("");
-  const [productos, setProductos] = useState<ProductoDTO[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
+  const termino = useDebouncedValue(busqueda, busqueda ? 250 : 0);
 
   useEffect(() => {
     let vigente = true;
-    const timeoutId = window.setTimeout(
-      () => {
-        setCargando(true);
-        setError(null);
 
-        void productosService
-          .buscar(busqueda)
-          .then((resultado) => {
-            if (vigente) setProductos(resultado);
-          })
-          .catch((cause: unknown) => {
-            if (vigente) setError(getErrorMessage(cause));
-          })
-          .finally(() => {
-            if (vigente) setCargando(false);
-          });
-      },
-      busqueda ? 250 : 0,
-    );
+    void productosService
+      .buscar(termino)
+      .then((productos) => {
+        if (vigente) setRespuesta({ termino, productos, error: null });
+      })
+      .catch((cause: unknown) => {
+        if (vigente) {
+          setRespuesta((anterior) => ({
+            termino,
+            productos: anterior?.productos ?? [],
+            error: getErrorMessage(cause),
+          }));
+        }
+      });
 
     return () => {
       vigente = false;
-      window.clearTimeout(timeoutId);
     };
-  }, [busqueda]);
+  }, [termino]);
+
+  // Mientras llega la respuesta del término actual se siguen mostrando los resultados anteriores.
+  const cargando = respuesta?.termino !== termino;
 
   return {
     busqueda,
     setBusqueda,
-    productos,
+    productos: respuesta?.productos ?? [],
     cargando,
-    error,
+    error: cargando ? null : (respuesta?.error ?? null),
   };
 }

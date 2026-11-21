@@ -3,7 +3,6 @@ import { productosDeEjemplo } from "../services/productos.mock-data";
 import {
   agruparPorFamilia,
   filtrarProductos,
-  formatoPrecio,
   obtenerEstadoStock,
   obtenerTextoStock,
 } from "./productos.utils";
@@ -55,14 +54,6 @@ describe("filtrarProductos", () => {
       "Intel Core i3-12100F",
       "Mouse Genius DX-110",
     ]);
-  });
-});
-
-describe("formatoPrecio", () => {
-  it("omite decimales en importes enteros y conserva los centavos", () => {
-    expect(formatoPrecio(320000)).toContain("320.000");
-    expect(formatoPrecio(320000)).not.toContain(",00");
-    expect(formatoPrecio(1500.5)).toContain("1.500,50");
   });
 });
 

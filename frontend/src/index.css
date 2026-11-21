@@ -144,3 +144,11 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
 }
+
+@utility field {
+  @apply flex h-12 items-center rounded-lg border border-line-control bg-surface shadow-control focus-within:border-focus focus-within:shadow-[0_0_0_3px_rgb(82_120_99/0.18)];
+}
+
+@utility field-label {
+  @apply text-base font-semibold text-ink;
+}

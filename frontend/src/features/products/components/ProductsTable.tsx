@@ -1,7 +1,14 @@
-import { ChevronRight, CircleArrowRight, Layers, TriangleAlert } from "lucide-react";
+import { ChevronRight, Layers, TriangleAlert } from "lucide-react";
+import { Collapsible } from "../../../shared/components/Collapsible";
+import { RowArrowCell } from "../../../shared/components/table/RowArrowCell";
+import { RowTrigger } from "../../../shared/components/table/RowTrigger";
+import { SelectableRow } from "../../../shared/components/table/SelectableRow";
+import { TableHeaderCell } from "../../../shared/components/table/TableHeaderCell";
+import { formatPrice, plural } from "../../../shared/utils/format";
 import type { ProductoDTO } from "../models/ProductoDTO";
 import type { GrupoFamiliaProductos } from "../utils/productos.utils";
-import { formatoPrecio, obtenerTextoStock } from "../utils/productos.utils";
+import { obtenerTextoStock } from "../utils/productos.utils";
+import { DETALLE_PRODUCTO_ID } from "./ProductDetailPanel";
 import { presentarStock } from "./stockPresentation";
 
 interface ProductsTableProps {
@@ -18,49 +25,32 @@ interface ProductRowProps {
   producto: ProductoDTO;
   seleccionado: boolean;
   animar: boolean;
-  demora: number;
   onSelect: ProductsTableProps["onSelect"];
 }
 
-const encabezadoClassName =
-  "h-13 border-b-8 border-transparent bg-band bg-clip-padding px-3 text-left text-sm font-medium text-ink-soft first:rounded-l-lg last:rounded-r-lg";
-
-function plural(cantidad: number, singular: string, varios: string): string {
-  return `${cantidad} ${cantidad === 1 ? singular : varios}`;
-}
-
-function ProductRow({ producto, seleccionado, animar, demora, onSelect }: ProductRowProps) {
+function ProductRow({ producto, seleccionado, animar, onSelect }: ProductRowProps) {
   const inactivo = producto.estado === "Inactivo";
   const { alerta, colorClassName } = presentarStock(producto);
-  const fondoClassName = seleccionado ? "bg-selected" : "group-hover:bg-canvas";
-  const celdaClassName = `${fondoClassName} transition-colors first:rounded-l-lg last:rounded-r-lg`;
 
   return (
-    <tr
-      onClick={(event) => {
-        const activador = event.currentTarget.querySelector("button");
-        if (activador) onSelect(producto, activador);
-      }}
-      style={{ animationDelay: `${demora}ms` }}
-      className={`group cursor-pointer max-[639px]:flex max-[639px]:items-stretch max-[639px]:rounded-lg ${
-        animar ? "motion-safe:animate-row-in" : ""
-      }`}
+    <SelectableRow
+      selected={seleccionado}
+      onSelect={(activador) => onSelect(producto, activador)}
+      animate={animar}
+      className="max-[639px]:flex max-[639px]:items-stretch max-[639px]:rounded-lg"
     >
-      <td
-        className={`${celdaClassName} h-16 px-3 py-2 max-[639px]:flex max-[639px]:h-auto max-[639px]:min-h-15 max-[639px]:min-w-0 max-[639px]:flex-auto max-[639px]:items-center max-[639px]:p-2`}
-      >
+      <td className="h-16 px-3 py-2 max-[639px]:flex max-[639px]:h-auto max-[639px]:min-h-15 max-[639px]:min-w-0 max-[639px]:flex-auto max-[639px]:items-center max-[639px]:p-2">
         <div className="flex min-w-0 flex-col">
-          <button
-            type="button"
-            aria-label={`Ver detalles de ${producto.nombre}`}
-            aria-expanded={seleccionado}
-            aria-controls={seleccionado ? "detalle-producto" : undefined}
-            className={`block max-w-full cursor-pointer rounded-md text-left leading-[1.3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus max-[639px]:line-clamp-2 ${
+          <RowTrigger
+            label={`Ver detalles de ${producto.nombre}`}
+            selected={seleccionado}
+            controls={DETALLE_PRODUCTO_ID}
+            className={`max-[639px]:line-clamp-2 ${
               inactivo ? "text-muted" : seleccionado ? "text-brand" : "text-ink"
             }`}
           >
             {producto.nombre}
-          </button>
+          </RowTrigger>
           {inactivo ? (
             <span className="text-[13px] font-semibold text-danger-ink">Inactivo</span>
           ) : (
@@ -71,7 +61,7 @@ function ProductRow({ producto, seleccionado, animar, demora, onSelect }: Produc
         </div>
       </td>
       <td
-        className={`${celdaClassName} px-3 py-2 whitespace-nowrap @max-3xl:hidden max-[639px]:hidden ${
+        className={`px-3 py-2 whitespace-nowrap @max-3xl:hidden max-[639px]:hidden ${
           producto.ubicacion && !inactivo ? "text-ink" : "text-muted"
         }`}
       >
@@ -80,34 +70,21 @@ function ProductRow({ producto, seleccionado, animar, demora, onSelect }: Produc
           : "Sin ubicación"}
       </td>
       <td
-        className={`${celdaClassName} py-2 pr-6 pl-3 text-right whitespace-nowrap tabular-nums @max-[480px]:pr-3 max-[639px]:hidden ${
+        className={`py-2 pr-6 pl-3 text-right whitespace-nowrap tabular-nums @max-[480px]:pr-3 max-[639px]:hidden ${
           inactivo ? "text-muted" : "text-ink"
         }`}
       >
-        {formatoPrecio(producto.precioUnitario)}
+        {formatPrice(producto.precioUnitario)}
       </td>
-      <td
-        className={`${celdaClassName} px-3 py-2 text-right leading-tight whitespace-nowrap tabular-nums max-[639px]:flex max-[639px]:flex-none max-[639px]:flex-col max-[639px]:items-end max-[639px]:justify-center max-[639px]:rounded-r-lg max-[639px]:p-2 max-[639px]:text-right`}
-      >
+      <td className="px-3 py-2 text-right leading-tight whitespace-nowrap tabular-nums max-[639px]:flex max-[639px]:flex-none max-[639px]:flex-col max-[639px]:items-end max-[639px]:justify-center max-[639px]:rounded-r-lg max-[639px]:p-2 max-[639px]:text-right">
         <span className={`inline-flex items-center gap-1.5 font-semibold ${colorClassName}`}>
           {alerta && <TriangleAlert size={16} strokeWidth={2.2} aria-hidden="true" />}
           {obtenerTextoStock(producto.stockActual)}
         </span>
         <span className="block text-[13px] text-muted">{`mínimo: ${producto.stockMinimo}`}</span>
       </td>
-      <td
-        className={`${celdaClassName} py-2 pr-2 pl-0 text-right @max-[480px]:hidden max-[639px]:hidden`}
-      >
-        <CircleArrowRight
-          size={24}
-          strokeWidth={seleccionado ? 2.6 : 2}
-          aria-hidden="true"
-          className={`inline-block align-middle transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-ink ${
-            seleccionado ? "text-brand" : "text-line-control"
-          }`}
-        />
-      </td>
-    </tr>
+      <RowArrowCell selected={seleccionado} className="@max-[480px]:hidden max-[639px]:hidden" />
+    </SelectableRow>
   );
 }
 
@@ -218,69 +195,48 @@ export function ProductsTable({
                         </span>
                       </button>
                     </h3>
-                    <div
-                      className={`grid motion-reduce:[transition:none] ${
-                        abierta
-                          ? "visible grid-rows-[1fr] opacity-100 [transition:grid-template-rows_520ms_var(--ease-settle),opacity_280ms_ease-out_40ms,visibility_0s]"
-                          : "invisible grid-rows-[0fr] opacity-0 [transition:grid-template-rows_420ms_var(--ease-settle),opacity_200ms_ease-out,visibility_0s_linear_420ms]"
-                      }`}
-                    >
-                      <div className="min-h-0 overflow-hidden">
-                        <div
-                          id={tablaId}
-                          className="scroll-thin mt-1 overflow-x-auto rounded-xl bg-surface p-3 max-[639px]:p-1"
+                    <Collapsible open={abierta}>
+                      <div
+                        id={tablaId}
+                        className="scroll-thin mt-1 overflow-x-auto rounded-xl bg-surface p-3 max-[639px]:p-1"
+                      >
+                        <table
+                          aria-labelledby={`${tituloId} ${categoriaTituloId}`}
+                          className="w-full table-fixed border-separate border-spacing-0 max-[639px]:block"
                         >
-                          <table
-                            aria-labelledby={`${tituloId} ${categoriaTituloId}`}
-                            className="w-full table-fixed border-separate border-spacing-0 max-[639px]:block"
-                          >
-                            <thead className="max-[639px]:hidden">
-                              <tr>
-                                <th scope="col" className={encabezadoClassName}>
-                                  Nombre <span className="@max-[480px]:hidden">del producto</span>
-                                </th>
-                                <th
-                                  scope="col"
-                                  className={`${encabezadoClassName} w-45 @max-3xl:hidden`}
-                                >
-                                  Ubicación
-                                </th>
-                                <th
-                                  scope="col"
-                                  className={`${encabezadoClassName} w-32 pr-6 text-right @max-[480px]:w-26 @max-[480px]:pr-3`}
-                                >
-                                  Precio <span className="@max-[480px]:hidden">sin IVA</span>
-                                </th>
-                                <th
-                                  scope="col"
-                                  className={`${encabezadoClassName} w-32 text-right @max-[480px]:w-24`}
-                                >
-                                  Stock <span className="@max-[480px]:hidden">restante</span>
-                                </th>
-                                <th
-                                  scope="col"
-                                  className={`${encabezadoClassName} w-12 @max-[480px]:hidden`}
-                                >
-                                  <span className="sr-only">Ver en el panel</span>
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody className="max-[639px]:block">
-                              {categoria.productos.map((producto, posicion) => (
-                                <ProductRow
-                                  key={producto.id}
-                                  producto={producto}
-                                  seleccionado={producto.id === productoSeleccionadoId}
-                                  animar={abierta}
-                                  demora={Math.min(posicion, 8) * 35}
-                                  onSelect={onSelect}
-                                />
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                          <thead className="max-[639px]:hidden">
+                            <tr>
+                              <TableHeaderCell>
+                                Nombre <span className="@max-[480px]:hidden">del producto</span>
+                              </TableHeaderCell>
+                              <TableHeaderCell className="w-45 @max-3xl:hidden">
+                                Ubicación
+                              </TableHeaderCell>
+                              <TableHeaderCell className="w-32 pr-6 text-right @max-[480px]:w-26 @max-[480px]:pr-3">
+                                Precio <span className="@max-[480px]:hidden">sin IVA</span>
+                              </TableHeaderCell>
+                              <TableHeaderCell className="w-32 text-right @max-[480px]:w-24">
+                                Stock <span className="@max-[480px]:hidden">restante</span>
+                              </TableHeaderCell>
+                              <TableHeaderCell className="w-12 @max-[480px]:hidden">
+                                <span className="sr-only">Ver en el panel</span>
+                              </TableHeaderCell>
+                            </tr>
+                          </thead>
+                          <tbody className="max-[639px]:block">
+                            {categoria.productos.map((producto) => (
+                              <ProductRow
+                                key={producto.id}
+                                producto={producto}
+                                seleccionado={producto.id === productoSeleccionadoId}
+                                animar={abierta}
+                                onSelect={onSelect}
+                              />
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
-                    </div>
+                    </Collapsible>
                   </div>
                 );
               })}

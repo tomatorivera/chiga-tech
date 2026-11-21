@@ -31,15 +31,6 @@ export function obtenerTextoStock(stock: number): string {
   return `Quedan ${stock}`;
 }
 
-export function formatoPrecio(precio: number): string {
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: "ARS",
-    minimumFractionDigits: Number.isInteger(precio) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(precio);
-}
-
 export function filtrarProductos(
   productos: readonly ProductoDTO[],
   filtros: { familia: string; estado: FiltroProductos },

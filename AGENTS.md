@@ -52,6 +52,7 @@ Punto de venta para una casa de computación. Monorepo: `backend/` (ASP.NET Core
 - Código por funcionalidad en `src/features/<feature>/` (`components/`, `hooks/`, `models/`); las páginas que no pertenecen a ninguna feature, en `src/pages/`; lo compartido en `src/shared/`. Rutas en `src/routes.tsx`.
 - Toda pantalla o componente visual sigue `DESIGN.md`: principios, tokens, componentes y patrones de la interfaz.
 - Estilos con Tailwind CSS v4 siempre que sea posible. CSS propio solo si Tailwind no puede lograr lo buscado de ningún modo, si lo escribió el usuario o si pidió CSS explícitamente.
+- Las clases van directo en `className`. Un grupo de clases repetido en varios componentes se vuelve un `@utility` con `@apply` en `src/index.css`. Un grupo largo al que se le concatenan variantes, pero que se usa en un solo componente, se puede extraer a un string dentro de ese componente.
 - Íconos de `lucide-react`.
 - HTML5 con etiquetas semánticas siempre que se pueda y corresponda.
 - Las páginas y los componentes nuevos se pueden usar con teclado y llevan etiquetas de accesibilidad.

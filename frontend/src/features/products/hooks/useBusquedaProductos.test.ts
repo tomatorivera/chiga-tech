@@ -18,7 +18,7 @@ describe("useBusquedaProductos", () => {
 
     act(() => result.current.setBusqueda("ryzen"));
     await act(async () => vi.advanceTimersByTimeAsync(249));
-    expect(buscar).not.toHaveBeenCalled();
+    expect(buscar).not.toHaveBeenCalledWith("ryzen");
 
     await act(async () => vi.advanceTimersByTimeAsync(1));
 
@@ -31,6 +31,7 @@ describe("useBusquedaProductos", () => {
     let resolverAnterior: ((productos: typeof productosDeEjemplo) => void) | undefined;
     const buscar = vi
       .spyOn(productosService, "buscar")
+      .mockResolvedValueOnce(productosDeEjemplo)
       .mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -48,6 +49,6 @@ describe("useBusquedaProductos", () => {
 
     await act(async () => resolverAnterior?.(productosDeEjemplo.slice(1)));
     expect(result.current.productos).toEqual([productosDeEjemplo[0]]);
-    expect(buscar).toHaveBeenCalledTimes(2);
+    expect(buscar).toHaveBeenCalledTimes(3);
   });
 });
