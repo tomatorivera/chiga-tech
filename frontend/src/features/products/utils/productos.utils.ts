@@ -1,51 +1,31 @@
-import type { ProductoDTO } from "../models/ProductoDTO";
+import type { ProductoDTO, UbicacionDTO } from "../models/ProductoDTO";
+import type {
+  FiltroProductos,
+  FiltrosProductos,
+  GrupoFamiliaProductos,
+} from "../types/productos.types";
+import { tieneStockBajo } from "./stock.utils";
 
-export type FiltroProductos = "Todos" | "Stock bajo" | "Inactivos";
-export type EstadoStock = "normal" | "bajo" | "sinStock" | "negativo";
+const compararNombres = ([a]: [string, unknown], [b]: [string, unknown]) =>
+  a.localeCompare(b, "es", { sensitivity: "base" });
 
-export interface GrupoCategoriaProductos {
-  nombre: string;
-  productos: ProductoDTO[];
-  cantidadStockBajo: number;
+export function formatearUbicacion(ubicacion: UbicacionDTO | null): string | null {
+  return ubicacion && `${ubicacion.sector} · ${ubicacion.estante}`;
 }
 
-export interface GrupoFamiliaProductos {
-  nombre: string;
-  categorias: GrupoCategoriaProductos[];
-  cantidadCategorias: number;
-  cantidadStockBajo: number;
-}
-
-export function obtenerEstadoStock(stock: number, minimo: number): EstadoStock {
-  if (stock < 0) return "negativo";
-  if (stock === 0) return "sinStock";
-  if (stock <= minimo) return "bajo";
-  return "normal";
-}
-
-export function obtenerTextoStock(stock: number): string {
-  if (stock === -1) return "Falta 1";
-  if (stock < 0) return `Faltan ${Math.abs(stock)}`;
-  if (stock === 1) return "Queda 1";
-  if (stock === 0) return "Sin stock";
-  return `Quedan ${stock}`;
+function coincideEstado(producto: ProductoDTO, estado: FiltroProductos): boolean {
+  if (estado === "Stock bajo") return tieneStockBajo(producto);
+  if (estado === "Inactivos") return producto.estado === "Inactivo";
+  return true;
 }
 
 export function filtrarProductos(
   productos: readonly ProductoDTO[],
-  filtros: { familia: string; estado: FiltroProductos },
+  { familia, estado }: FiltrosProductos,
 ): ProductoDTO[] {
-  return productos.filter((producto) => {
-    const coincideFamilia = !filtros.familia || producto.familia === filtros.familia;
-    const coincideEstado =
-      filtros.estado === "Todos" ||
-      (filtros.estado === "Stock bajo" &&
-        producto.estado === "Activo" &&
-        producto.stockActual <= producto.stockMinimo) ||
-      (filtros.estado === "Inactivos" && producto.estado === "Inactivo");
-
-    return coincideFamilia && coincideEstado;
-  });
+  return productos.filter(
+    (producto) => (!familia || producto.familia === familia) && coincideEstado(producto, estado),
+  );
 }
 
 export function agruparPorFamilia(productos: readonly ProductoDTO[]): GrupoFamiliaProductos[] {
@@ -53,38 +33,17 @@ export function agruparPorFamilia(productos: readonly ProductoDTO[]): GrupoFamil
 
   for (const producto of productos) {
     const categorias = familias.get(producto.familia) ?? new Map<string, ProductoDTO[]>();
-    const productosCategoria = categorias.get(producto.categoria) ?? [];
-    productosCategoria.push(producto);
-    categorias.set(producto.categoria, productosCategoria);
+    categorias.set(producto.categoria, [...(categorias.get(producto.categoria) ?? []), producto]);
     familias.set(producto.familia, categorias);
   }
 
-  return [...familias.entries()]
-    .sort(([familiaA], [familiaB]) =>
-      familiaA.localeCompare(familiaB, "es", { sensitivity: "base" }),
-    )
-    .map(([nombre, categorias]) => {
-      const grupos = [...categorias.entries()]
-        .sort(([categoriaA], [categoriaB]) =>
-          categoriaA.localeCompare(categoriaB, "es", { sensitivity: "base" }),
-        )
-        .map(([nombreCategoria, productosCategoria]) => ({
-          nombre: nombreCategoria,
-          productos: productosCategoria,
-          cantidadStockBajo: productosCategoria.filter(
-            (producto) =>
-              producto.estado === "Activo" && producto.stockActual <= producto.stockMinimo,
-          ).length,
-        }));
-
-      return {
-        nombre,
-        categorias: grupos,
-        cantidadCategorias: grupos.length,
-        cantidadStockBajo: grupos.reduce(
-          (cantidad, grupo) => cantidad + grupo.cantidadStockBajo,
-          0,
-        ),
-      };
-    });
+  return [...familias.entries()].sort(compararNombres).map(([nombre, categorias]) => ({
+    nombre,
+    cantidadProductos: [...categorias.values()].reduce((total, lista) => total + lista.length, 0),
+    categorias: [...categorias.entries()].sort(compararNombres).map(([nombreCategoria, lista]) => ({
+      nombre: nombreCategoria,
+      productos: lista,
+      cantidadStockBajo: lista.filter(tieneStockBajo).length,
+    })),
+  }));
 }

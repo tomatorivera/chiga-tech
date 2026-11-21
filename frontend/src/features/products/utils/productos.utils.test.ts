@@ -1,33 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { productosDeEjemplo } from "../services/productos.mock-data";
-import {
-  agruparPorFamilia,
-  filtrarProductos,
-  obtenerEstadoStock,
-  obtenerTextoStock,
-} from "./productos.utils";
-
-describe("obtenerEstadoStock", () => {
-  it.each([
-    [-1, 2, "negativo"],
-    [0, 2, "sinStock"],
-    [1, 2, "bajo"],
-    [2, 2, "bajo"],
-    [3, 2, "normal"],
-  ] as const)("clasifica stock %i con mínimo %i", (stock, minimo, estado) => {
-    expect(obtenerEstadoStock(stock, minimo)).toBe(estado);
-  });
-
-  it.each([
-    [-3, "Faltan 3"],
-    [-1, "Falta 1"],
-    [0, "Sin stock"],
-    [1, "Queda 1"],
-    [4, "Quedan 4"],
-  ])("describe el stock %i en palabras", (stock, texto) => {
-    expect(obtenerTextoStock(stock)).toBe(texto);
-  });
-});
+import { agruparPorFamilia, filtrarProductos, formatearUbicacion } from "./productos.utils";
 
 describe("filtrarProductos", () => {
   it("combina familia y estado, y no incluye productos inactivos en stock bajo", () => {
@@ -58,10 +31,11 @@ describe("filtrarProductos", () => {
 });
 
 describe("agruparPorFamilia", () => {
-  it("ordena familias y categorías y cuenta solo el stock bajo activo", () => {
+  it("ordena familias y categorías, y cuenta productos y stock bajo activo", () => {
     const grupos = agruparPorFamilia(productosDeEjemplo);
 
     expect(grupos.map(({ nombre }) => nombre)).toEqual(["Hardware", "Periféricos"]);
+    expect(grupos[0].cantidadProductos).toBe(11);
     expect(grupos[0].categorias.map(({ nombre }) => nombre)).toEqual([
       "Almacenamiento",
       "CPUs",
@@ -70,6 +44,15 @@ describe("agruparPorFamilia", () => {
       "GPUs",
       "Memorias RAM",
     ]);
-    expect(grupos[0].cantidadStockBajo).toBe(4);
+    expect(grupos[0].categorias.map(({ cantidadStockBajo }) => cantidadStockBajo)).toEqual([
+      1, 0, 1, 0, 1, 1,
+    ]);
+  });
+});
+
+describe("formatearUbicacion", () => {
+  it("une sector y estante, o devuelve null si no hay ubicación", () => {
+    expect(formatearUbicacion({ sector: "A", estante: "3" })).toBe("A · 3");
+    expect(formatearUbicacion(null)).toBeNull();
   });
 });

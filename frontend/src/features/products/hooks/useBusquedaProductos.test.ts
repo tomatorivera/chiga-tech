@@ -51,4 +51,21 @@ describe("useBusquedaProductos", () => {
     expect(result.current.productos).toEqual([productosDeEjemplo[0]]);
     expect(buscar).toHaveBeenCalledTimes(3);
   });
+
+  it("conserva como catálogo la última respuesta sin búsqueda", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(productosService, "buscar")
+      .mockResolvedValueOnce(productosDeEjemplo)
+      .mockResolvedValueOnce([productosDeEjemplo[0]]);
+    const { result } = renderHook(() => useBusquedaProductos());
+
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(result.current.primeraCarga).toBe(false);
+
+    act(() => result.current.setBusqueda("ryzen"));
+    await act(async () => vi.advanceTimersByTimeAsync(250));
+
+    expect(result.current.productos).toEqual([productosDeEjemplo[0]]);
+    expect(result.current.catalogo).toEqual(productosDeEjemplo);
+  });
 });

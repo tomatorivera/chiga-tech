@@ -10,24 +10,29 @@ interface Respuesta {
   error: string | null;
 }
 
+const sinProductos: ProductoDTO[] = [];
+
 export function useBusquedaProductos() {
   const [busqueda, setBusqueda] = useState("");
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
-  const termino = useDebouncedValue(busqueda, busqueda ? 250 : 0);
+  const [catalogo, setCatalogo] = useState<ProductoDTO[]>(sinProductos);
+  const terminada = useDebouncedValue(busqueda, busqueda ? 250 : 0);
 
   useEffect(() => {
     let vigente = true;
 
     void productosService
-      .buscar(termino)
+      .buscar(terminada)
       .then((productos) => {
-        if (vigente) setRespuesta({ termino, productos, error: null });
+        if (!vigente) return;
+        setRespuesta({ termino: terminada, productos, error: null });
+        if (!terminada.trim()) setCatalogo(productos);
       })
       .catch((cause: unknown) => {
         if (vigente) {
           setRespuesta((anterior) => ({
-            termino,
-            productos: anterior?.productos ?? [],
+            termino: terminada,
+            productos: anterior?.productos ?? sinProductos,
             error: getErrorMessage(cause),
           }));
         }
@@ -36,16 +41,17 @@ export function useBusquedaProductos() {
     return () => {
       vigente = false;
     };
-  }, [termino]);
+  }, [terminada]);
 
-  // Mientras llega la respuesta del término actual se siguen mostrando los resultados anteriores.
-  const cargando = respuesta?.termino !== termino;
+  const cargando = respuesta?.termino !== terminada;
 
   return {
     busqueda,
     setBusqueda,
-    productos: respuesta?.productos ?? [],
+    productos: respuesta?.productos ?? sinProductos,
+    catalogo,
     cargando,
+    primeraCarga: respuesta === null,
     error: cargando ? null : (respuesta?.error ?? null),
   };
 }
