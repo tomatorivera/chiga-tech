@@ -142,3 +142,16 @@ describe("validarFormularioProducto", () => {
     expect(datos).toBeNull();
   });
 });
+
+describe("precioBajoCosto", () => {
+  it("avisa solo cuando el precio es menor que el costo", () => {
+    expect(precioBajoCosto({ costo: "38.000", precio: "30.000" })).toBe(true);
+    expect(precioBajoCosto({ costo: "38.000", precio: "38.000" })).toBe(false);
+    expect(precioBajoCosto({ costo: "38.000", precio: "54.000" })).toBe(false);
+  });
+
+  it("no avisa mientras falta un monto o está mal escrito", () => {
+    expect(precioBajoCosto({ costo: "", precio: "30.000" })).toBe(false);
+    expect(precioBajoCosto({ costo: "38.000", precio: "abc" })).toBe(false);
+  });
+});

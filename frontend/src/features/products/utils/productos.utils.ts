@@ -72,6 +72,12 @@ export function parsearMonto(texto: string): number | null {
   return esNumero ? Number(normalizado) : null;
 }
 
+export function precioBajoCosto({ costo, precio }: Pick<FormularioProducto, "costo" | "precio">) {
+  const costoNumerico = parsearMonto(costo);
+  const precioNumerico = parsearMonto(precio);
+  return costoNumerico !== null && precioNumerico !== null && precioNumerico < costoNumerico;
+}
+
 export function validarFormularioProducto(
   form: FormularioProducto,
   codigos: string[],

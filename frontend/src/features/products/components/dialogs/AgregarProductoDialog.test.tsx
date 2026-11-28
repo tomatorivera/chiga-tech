@@ -199,4 +199,16 @@ describe("AgregarProductoDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("avisa sin bloquear cuando el precio queda por debajo del costo", () => {
+    const { onConfirm } = abrir();
+    completar();
+    expect(screen.queryByText(/por debajo del costo/)).toBeNull();
+
+    escribir("Precio sin IVA", "30.000");
+
+    expect(screen.getByText(/por debajo del costo/)).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ precioUnitario: 30000 }));
+  });
 });
