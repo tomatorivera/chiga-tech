@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { productosDeEjemplo } from "../services/productos.mock-data";
 import {
   agruparPorFamilia,
+  codigosExistentesDe,
   filtrarProductos,
   formatearUbicacion,
+  formularioDe,
   parsearMonto,
+  precioBajoCosto,
   validarFormularioProducto,
 } from "./productos.utils";
 
@@ -143,6 +146,38 @@ describe("validarFormularioProducto", () => {
   });
 });
 
+describe("formularioDe", () => {
+  it("arma el formulario con los montos en formato local y la ubicación sin su prefijo", () => {
+    const [ryzen] = productosDeEjemplo;
+
+    expect(formularioDe({ ...ryzen, costoUnitario: 21000.5 })).toEqual({
+      codigo: "",
+      nombre: "AMD Ryzen 5 7600",
+      categoria: "CPUs",
+      costo: "21.000,5",
+      precio: "320.000",
+      minimo: "2",
+      sector: "A",
+      estante: "1",
+    });
+  });
+
+  it("deja el sector vacío cuando el producto no tiene ubicación", () => {
+    const formulario = formularioDe({ ...productosDeEjemplo[0], ubicacion: null });
+
+    expect(formulario).toMatchObject({ sector: "", estante: "1" });
+  });
+
+  it("devuelve montos que parsearMonto vuelve a leer igual", () => {
+    for (const producto of productosDeEjemplo) {
+      const { costo, precio } = formularioDe(producto);
+
+      expect(parsearMonto(costo)).toBe(producto.costoUnitario);
+      expect(parsearMonto(precio)).toBe(producto.precioUnitario);
+    }
+  });
+});
+
 describe("precioBajoCosto", () => {
   it("avisa solo cuando el precio es menor que el costo", () => {
     expect(precioBajoCosto({ costo: "38.000", precio: "30.000" })).toBe(true);
@@ -153,5 +188,16 @@ describe("precioBajoCosto", () => {
   it("no avisa mientras falta un monto o está mal escrito", () => {
     expect(precioBajoCosto({ costo: "", precio: "30.000" })).toBe(false);
     expect(precioBajoCosto({ costo: "38.000", precio: "abc" })).toBe(false);
+  });
+});
+
+describe("codigosExistentesDe", () => {
+  it("mapea cada código al producto y deja afuera al producto excluido", () => {
+    const todos = codigosExistentesDe(productosDeEjemplo);
+    const sinRyzen = codigosExistentesDe(productosDeEjemplo, 1);
+
+    expect(todos["7791234500011"]).toBe("AMD Ryzen 5 7600");
+    expect(sinRyzen["7791234500011"]).toBeUndefined();
+    expect(sinRyzen["7791234500013"]).toBe("Intel Core i5-14400F");
   });
 });

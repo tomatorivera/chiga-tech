@@ -2,32 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { PackagePlus, Plus, TriangleAlert } from "lucide-react";
 import { Button } from "../../../../shared/components/Button";
 import { Dialog } from "../../../../shared/components/Dialog";
-import { CodeListField } from "../../../../shared/components/form/CodeListField";
-import { FormSelect } from "../../../../shared/components/form/FormSelect";
-import { TextField } from "../../../../shared/components/form/TextField";
 import { Notice } from "../../../../shared/components/Notice";
-import type {
-  CampoObligatorioProducto,
-  DatosNuevoProducto,
-  FormularioProducto,
-  GrupoFamiliaProductos,
-} from "../../types/productos.types";
-import { validarFormularioProducto } from "../../utils/productos.utils";
-import { ProductLocationFields } from "../formfields/ProductLocationFields";
-import { ProductPriceFields } from "../formfields/ProductPriceFields";
+import { useFormularioProducto } from "../../hooks/useFormularioProducto";
+import type { DatosNuevoProducto, GrupoFamiliaProductos } from "../../types/productos.types";
+import { formularioVacio } from "../../utils/productos.utils";
+import { ProductFormFields } from "../formfields/ProductFormFields";
 
-const vacio: FormularioProducto = {
-  codigo: "",
-  nombre: "",
-  categoria: "",
-  costo: "",
-  precio: "",
-  minimo: "",
-  sector: "",
-  estante: "1",
-};
-
-const camposObligatorios = ["codigo", "nombre", "categoria", "costo", "precio", "minimo"] as const;
+const inicial = { form: formularioVacio, codigos: [] };
 
 interface AgregarProductoDialogProps {
   familias: GrupoFamiliaProductos[];
@@ -42,9 +23,7 @@ export function AgregarProductoDialog({
   onClose,
   onConfirm,
 }: AgregarProductoDialogProps) {
-  const [form, setForm] = useState<FormularioProducto>(vacio);
-  const [codigos, setCodigos] = useState<string[]>([]);
-  const [intentado, setIntentado] = useState(false);
+  const formulario = useFormularioProducto(inicial, codigosExistentes, familias);
   const [descartando, setDescartando] = useState(false);
   const seguirRef = useRef<HTMLButtonElement>(null);
 
@@ -52,24 +31,14 @@ export function AgregarProductoDialog({
     if (descartando) seguirRef.current?.focus();
   }, [descartando]);
 
-  const cambiar = (campo: keyof FormularioProducto) => (valor: string) =>
-    setForm((actual) => ({ ...actual, [campo]: valor }));
-
-  const { valido, datos } = validarFormularioProducto(form, codigos, codigosExistentes, familias);
-  const error = (campo: CampoObligatorioProducto) => intentado && !valido[campo];
-  const conDatos =
-    form.sector !== "" ||
-    codigos.length > 0 ||
-    camposObligatorios.some((campo) => form[campo] !== "");
-
   const agregar = () => {
     if (descartando) return;
+    const datos = formulario.intentar();
     if (datos) onConfirm(datos);
-    else setIntentado(true);
   };
 
   const pedirCierre = () => {
-    if (conDatos) setDescartando((actual) => !actual);
+    if (formulario.hayCambios) setDescartando((actual) => !actual);
     else onClose();
   };
 
@@ -109,58 +78,14 @@ export function AgregarProductoDialog({
         )
       }
     >
-      <CodeListField
-        label="Códigos de barras"
-        data-autofocus
-        inputMode="numeric"
-        aria-required="true"
-        placeholder="Escaneá el código o escribilo"
-        value={form.codigo}
-        onValueChange={cambiar("codigo")}
-        codigos={codigos}
-        onCodigosChange={setCodigos}
+      <ProductFormFields
+        form={formulario.form}
+        codigos={formulario.codigos}
+        familias={familias}
         codigosExistentes={codigosExistentes}
-        error={error("codigos")}
-        message={
-          error("codigos")
-            ? "Escaneá o escribí al menos un código de barras."
-            : "Con el lector, escaneá cada código. Enter lo suma a la lista."
-        }
-      />
-      <TextField
-        label="Nombre"
-        maxLength={150}
-        aria-required="true"
-        value={form.nombre}
-        onValueChange={cambiar("nombre")}
-        error={error("nombre")}
-        message={error("nombre") ? "Escribí el nombre del producto." : undefined}
-      />
-      <FormSelect
-        label="Categoría"
-        aria-required="true"
-        placeholder={form.categoria === ""}
-        value={form.categoria}
-        onValueChange={cambiar("categoria")}
-        error={error("categoria")}
-        message={error("categoria") ? "Elegí la categoría." : undefined}
-      >
-        <option value="">Elegí una categoría</option>
-        {familias.map(({ nombre, categorias }) => (
-          <optgroup key={nombre} label={nombre}>
-            {categorias.map((categoria) => (
-              <option key={categoria.nombre}>{categoria.nombre}</option>
-            ))}
-          </optgroup>
-        ))}
-      </FormSelect>
-
-      <ProductPriceFields form={form} onChange={cambiar} error={error} />
-      <ProductLocationFields
-        sector={form.sector}
-        estante={form.estante}
-        onSectorChange={cambiar("sector")}
-        onEstanteChange={cambiar("estante")}
+        onChange={formulario.cambiar}
+        onCodigosChange={formulario.cambiarCodigos}
+        error={formulario.error}
       />
 
       <Notice tone="info">

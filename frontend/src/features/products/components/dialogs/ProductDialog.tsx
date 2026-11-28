@@ -4,7 +4,7 @@ import type {
   DialogoProducto,
   MovimientoStock,
 } from "../../types/productos.types";
-import { agruparPorFamilia } from "../../utils/productos.utils";
+import { agruparPorFamilia, codigosExistentesDe } from "../../utils/productos.utils";
 import { AgregarProductoDialog } from "./AgregarProductoDialog";
 import { AjustarStockDialog } from "./AjustarStockDialog";
 import { DarDeBajaDialog } from "./DarDeBajaDialog";
@@ -30,11 +30,7 @@ export function ProductDialog({
     return (
       <AgregarProductoDialog
         familias={agruparPorFamilia(catalogo)}
-        codigosExistentes={Object.fromEntries(
-          catalogo.flatMap((producto) =>
-            producto.codigosBarras.map((codigo) => [codigo, producto.nombre]),
-          ),
-        )}
+        codigosExistentes={codigosExistentesDe(catalogo)}
         onClose={onClose}
         onConfirm={onAgregar}
       />

@@ -10,6 +10,8 @@ import type {
 } from "../types/productos.types";
 import { tieneStockBajo } from "./stock.utils";
 
+const formatoMonto = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+
 const compararNombres = ([a]: [string, unknown], [b]: [string, unknown]) =>
   a.localeCompare(b, "es", { sensitivity: "base" });
 
@@ -76,6 +78,43 @@ export function precioBajoCosto({ costo, precio }: Pick<FormularioProducto, "cos
   const costoNumerico = parsearMonto(costo);
   const precioNumerico = parsearMonto(precio);
   return costoNumerico !== null && precioNumerico !== null && precioNumerico < costoNumerico;
+}
+
+export const formularioVacio: FormularioProducto = {
+  codigo: "",
+  nombre: "",
+  categoria: "",
+  costo: "",
+  precio: "",
+  minimo: "",
+  sector: "",
+  estante: "1",
+};
+
+export function formularioDe(producto: ProductoDTO): FormularioProducto {
+  const { ubicacion } = producto;
+  return {
+    codigo: "",
+    nombre: producto.nombre,
+    categoria: producto.categoria,
+    costo: formatoMonto.format(producto.costoUnitario),
+    precio: formatoMonto.format(producto.precioUnitario),
+    minimo: String(producto.stockMinimo),
+    sector: ubicacion?.sector.replace("Sector ", "") ?? "",
+    estante: ubicacion?.estante.replace("Estante ", "") ?? "1",
+  };
+}
+
+// Mapa código -> nombre de los productos que ya lo usan, sin contar al producto `excluirId`.
+export function codigosExistentesDe(
+  productos: readonly ProductoDTO[],
+  excluirId?: number,
+): Record<string, string> {
+  return Object.fromEntries(
+    productos
+      .filter((producto) => producto.id !== excluirId)
+      .flatMap((producto) => producto.codigosBarras.map((codigo) => [codigo, producto.nombre])),
+  );
 }
 
 export function validarFormularioProducto(
