@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Ban, Pencil, RotateCcw, Save, TriangleAlert } from "lucide-react";
 import { Button } from "../../../shared/components/Button";
 import { DetailPanel } from "../../../shared/components/DetailPanel";
@@ -38,6 +38,7 @@ export function ProductDetailPanel({
   const seguirRef = useRef<HTMLButtonElement>(null);
   const darDeBajaRef = useRef<HTMLButtonElement>(null);
   const antes = useRef({ editando, descartando });
+  const preguntaId = useId();
 
   useEffect(() => {
     const previo = antes.current;
@@ -66,8 +67,8 @@ export function ProductDetailPanel({
       context={producto && `${producto.familia} / ${producto.categoria}`}
       actions={
         descartando ? (
-          <div role="alert" className="flex flex-col gap-3">
-            <p className="flex items-center gap-2 font-semibold text-warning-ink">
+          <div role="alertdialog" aria-labelledby={preguntaId} className="flex flex-col gap-3">
+            <p id={preguntaId} className="flex items-center gap-2 font-semibold text-warning-ink">
               <TriangleAlert size={18} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
               ¿Descartar los cambios?
             </p>
