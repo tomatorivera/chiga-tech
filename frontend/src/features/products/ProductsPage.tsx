@@ -112,6 +112,11 @@ export const ProductsPage = () => {
     aviso.show(`«${producto.nombre}» quedó inactivo`);
   };
 
+  const reactivar = (producto: ProductoDTO) => {
+    cambios.reactivar(producto.id);
+    aviso.show(`Se reactivó «${producto.nombre}»`);
+  };
+
   return (
     <>
       <PageHeader
@@ -187,6 +192,7 @@ export const ProductsPage = () => {
               onGuardar={guardarEdicion}
               onAjustarStock={(producto) => abrirDialogo({ tipo: "ajuste", producto })}
               onDarDeBaja={(producto) => abrirDialogo({ tipo: "baja", producto })}
+              onReactivar={reactivar}
             />
           </div>
         </div>

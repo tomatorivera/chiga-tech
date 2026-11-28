@@ -5,14 +5,14 @@ import { coincideBusqueda } from "../utils/productos.utils";
 
 interface Cambio {
   delta: number;
-  motivoBaja: string | null;
+  motivoBaja?: string | null;
 }
 
 type Edicion = Omit<DatosNuevoProducto, "codigos"> & { codigosBarras: string[] };
 
-const sinCambio: Cambio = { delta: 0, motivoBaja: null };
+const sinCambio: Cambio = { delta: 0 };
 
-// Mientras no haya backend, las altas, las ediciones, los ajustes y las bajas viven en memoria sobre lo que devuelve el servicio.
+// Mientras no haya backend, las altas, las ediciones, los ajustes, las bajas y las reactivaciones viven en memoria sobre lo que devuelve el servicio.
 export function useCambiosProductos(
   productos: ProductoDTO[],
   catalogo: ProductoDTO[],
@@ -33,8 +33,8 @@ export function useCambiosProductos(
         return {
           ...editado,
           stockActual: editado.stockActual + cambio.delta,
-          ...(cambio.motivoBaja !== null && {
-            estado: "Inactivo" as const,
+          ...(cambio.motivoBaja !== undefined && {
+            estado: cambio.motivoBaja === null ? ("Activo" as const) : ("Inactivo" as const),
             motivoBaja: cambio.motivoBaja,
           }),
         };
@@ -74,5 +74,7 @@ export function useCambiosProductos(
 
   const darDeBaja = (id: number, motivo: string) => cambiar(id, { motivoBaja: motivo });
 
-  return { ...aplicados, agregar, editar, ajustarStock, darDeBaja };
+  const reactivar = (id: number) => cambiar(id, { motivoBaja: null });
+
+  return { ...aplicados, agregar, editar, ajustarStock, darDeBaja, reactivar };
 }

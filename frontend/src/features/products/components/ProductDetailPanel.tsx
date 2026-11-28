@@ -18,6 +18,7 @@ interface ProductDetailPanelProps {
   onGuardar: () => void;
   onAjustarStock: (producto: ProductoDTO) => void;
   onDarDeBaja: (producto: ProductoDTO) => void;
+  onReactivar: (producto: ProductoDTO) => void;
 }
 
 export function ProductDetailPanel({
@@ -28,12 +29,14 @@ export function ProductDetailPanel({
   onGuardar,
   onAjustarStock,
   onDarDeBaja,
+  onReactivar,
 }: ProductDetailPanelProps) {
   const producto = panel.shown;
   const { editando, descartando } = edicion;
   const editarRef = useRef<HTMLButtonElement>(null);
   const guardarRef = useRef<HTMLButtonElement>(null);
   const seguirRef = useRef<HTMLButtonElement>(null);
+  const darDeBajaRef = useRef<HTMLButtonElement>(null);
   const antes = useRef({ editando, descartando });
 
   useEffect(() => {
@@ -47,6 +50,13 @@ export function ProductDetailPanel({
   }, [editando, descartando]);
 
   const inactivo = producto?.estado === "Inactivo";
+  const estabaInactivo = useRef({ id: producto?.id, inactivo });
+
+  useEffect(() => {
+    const previo = estabaInactivo.current;
+    estabaInactivo.current = { id: producto?.id, inactivo };
+    if (previo.id === producto?.id && previo.inactivo && !inactivo) darDeBajaRef.current?.focus();
+  }, [producto?.id, inactivo]);
 
   return (
     <DetailPanel
@@ -89,12 +99,17 @@ export function ProductDetailPanel({
         ) : (
           <>
             {inactivo ? (
-              <Button key="reactivar" icon={RotateCcw} disabled>
+              <Button
+                key="reactivar"
+                icon={RotateCcw}
+                onClick={() => producto && onReactivar(producto)}
+              >
                 Reactivar
               </Button>
             ) : (
               <Button
                 key="dar-de-baja"
+                ref={darDeBajaRef}
                 variant="danger"
                 icon={Ban}
                 onClick={() => producto && onDarDeBaja(producto)}

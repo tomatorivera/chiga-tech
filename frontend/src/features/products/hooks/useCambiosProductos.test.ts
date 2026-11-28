@@ -48,4 +48,35 @@ describe("useCambiosProductos", () => {
 
     expect(result.current.productos[1]).toBe(productosDeEjemplo[1]);
   });
+
+  it("reactivar devuelve a activo un producto dado de baja y limpia su motivo", () => {
+    const { result } = renderHook(() =>
+      useCambiosProductos(productosDeEjemplo, productosDeEjemplo, ""),
+    );
+
+    act(() => result.current.darDeBaja(ryzen.id, "Discontinuado"));
+    act(() => result.current.reactivar(ryzen.id));
+
+    for (const lista of [result.current.productos, result.current.catalogo]) {
+      expect(lista.find((producto) => producto.id === ryzen.id)).toMatchObject({
+        estado: "Activo",
+        motivoBaja: null,
+      });
+    }
+  });
+
+  it("reactivar activa un producto que ya venía inactivo", () => {
+    const inactivo = productosDeEjemplo.find((producto) => producto.estado === "Inactivo");
+    if (!inactivo) throw new Error("falta un producto inactivo en los datos de ejemplo");
+    const { result } = renderHook(() =>
+      useCambiosProductos(productosDeEjemplo, productosDeEjemplo, ""),
+    );
+
+    act(() => result.current.reactivar(inactivo.id));
+
+    expect(result.current.productos.find((producto) => producto.id === inactivo.id)).toMatchObject({
+      estado: "Activo",
+      motivoBaja: null,
+    });
+  });
 });

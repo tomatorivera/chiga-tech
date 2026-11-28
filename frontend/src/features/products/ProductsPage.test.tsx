@@ -588,6 +588,18 @@ describe("ProductsPage con diálogos", () => {
     expect(within(panel).getByRole("button", { name: "Reactivar" })).not.toBeNull();
   });
 
+  it("reactiva un producto inactivo sin confirmar, actualiza panel y lista, y avisa con el nombre", async () => {
+    const panel = await abrirPanel("Intel Core i3-12100F");
+    fireEvent.click(within(panel).getByRole("button", { name: "Reactivar" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByText("Se reactivó «Intel Core i3-12100F»")).not.toBeNull();
+    expect(within(panel).queryByText(/Motivo de baja/)).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Reactivar" })).toBeNull();
+    expect(document.activeElement).toBe(within(panel).getByRole("button", { name: "Dar de baja" }));
+    expect(screen.getByText("14 activos")).not.toBeNull();
+  });
+
   it("Escape cierra el diálogo y deja abierto el panel", async () => {
     const panel = await abrirPanel("AMD Ryzen 5 7600");
     fireEvent.click(within(panel).getByRole("button", { name: "Ajustar stock" }));
