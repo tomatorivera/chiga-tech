@@ -1,4 +1,16 @@
+import type { CategoriaDTO } from "../models/CategoriaDTO";
 import type { ProductoDTO } from "../models/ProductoDTO";
+
+export const categoriasDeEjemplo: CategoriaDTO[] = [
+  { id: 1, nombre: "CPUs", familia: "Hardware" },
+  { id: 2, nombre: "GPUs", familia: "Hardware" },
+  { id: 3, nombre: "Memorias RAM", familia: "Hardware" },
+  { id: 4, nombre: "Almacenamiento", familia: "Hardware" },
+  { id: 5, nombre: "Fuentes", familia: "Hardware" },
+  { id: 6, nombre: "Gabinetes", familia: "Hardware" },
+  { id: 7, nombre: "Mouses", familia: "Periféricos" },
+  { id: 8, nombre: "Teclados", familia: "Periféricos" },
+];
 
 export const productosDeEjemplo: ProductoDTO[] = [
   {
