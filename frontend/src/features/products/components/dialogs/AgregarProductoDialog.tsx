@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PackagePlus, Plus, TriangleAlert } from "lucide-react";
 import { Button } from "../../../../shared/components/Button";
 import { Dialog } from "../../../../shared/components/Dialog";
@@ -25,6 +25,7 @@ export function AgregarProductoDialog({
   const formulario = useFormularioProducto(inicial, categorias);
   const [descartando, setDescartando] = useState(false);
   const seguirRef = useRef<HTMLButtonElement>(null);
+  const preguntaId = useId();
 
   useEffect(() => {
     if (descartando) seguirRef.current?.focus();
@@ -43,7 +44,10 @@ export function AgregarProductoDialog({
 
   const footerDescartar = (
     <>
-      <p className="flex flex-[1_1_220px] items-center gap-2 font-semibold text-warning-ink">
+      <p
+        id={preguntaId}
+        className="flex flex-[1_1_220px] items-center gap-2 font-semibold text-warning-ink"
+      >
         <TriangleAlert size={18} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
         ¿Descartar los datos cargados?
       </p>
@@ -63,7 +67,7 @@ export function AgregarProductoDialog({
       icon={PackagePlus}
       onClose={pedirCierre}
       onSubmit={agregar}
-      warningFooter={descartando}
+      confirmationLabelId={descartando ? preguntaId : undefined}
       footer={
         descartando ? (
           footerDescartar

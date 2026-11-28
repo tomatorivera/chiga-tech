@@ -179,7 +179,9 @@ describe("AgregarProductoDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
 
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("¿Descartar los datos cargados?");
+    expect(
+      screen.getByRole("alertdialog", { name: "¿Descartar los datos cargados?" }),
+    ).not.toBeNull();
   });
 
   it("con datos cargados pregunta en el pie antes de descartar", () => {
@@ -188,11 +190,13 @@ describe("AgregarProductoDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("¿Descartar los datos cargados?");
+    expect(
+      screen.getByRole("alertdialog", { name: "¿Descartar los datos cargados?" }),
+    ).not.toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Seguir cargando" }));
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Descartar" }));

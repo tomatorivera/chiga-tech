@@ -6,7 +6,8 @@ interface DialogProps {
   description?: ReactNode;
   icon: LucideIcon;
   danger?: boolean;
-  warningFooter?: boolean;
+  // Id de la pregunta que nombra la confirmación: con él, el pie pasa a ser un alertdialog.
+  confirmationLabelId?: string;
   onClose: () => void;
   onSubmit: () => void;
   footer: ReactNode;
@@ -20,7 +21,7 @@ export function Dialog({
   description,
   icon: Icon,
   danger = false,
-  warningFooter = false,
+  confirmationLabelId,
   onClose,
   onSubmit,
   footer,
@@ -91,9 +92,12 @@ export function Dialog({
           {children}
         </div>
         <footer
-          role={warningFooter ? "alert" : undefined}
+          role={confirmationLabelId ? "alertdialog" : undefined}
+          aria-labelledby={confirmationLabelId}
           className={`sticky bottom-0 flex flex-wrap gap-2 px-6 py-3.5 max-[639px]:px-5 max-[639px]:*:flex-1 ${
-            warningFooter ? "items-center gap-y-2.5 bg-warning-surface" : "justify-end bg-canvas"
+            confirmationLabelId
+              ? "items-center gap-y-2.5 bg-warning-surface"
+              : "justify-end bg-canvas"
           }`}
         >
           {footer}

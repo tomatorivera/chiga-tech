@@ -36,4 +36,23 @@ describe("Dialog", () => {
 
     expect(screen.getByRole("alertdialog", { name: "Dar de baja" })).not.toBeNull();
   });
+
+  it("con una confirmación en el pie, el pie es un alertdialog nombrado por su pregunta", () => {
+    render(
+      <Dialog
+        title="Agregar producto"
+        icon={Ban}
+        confirmationLabelId="pregunta"
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+        footer={<p id="pregunta">¿Descartar los datos cargados?</p>}
+      >
+        <input aria-label="Nombre" />
+      </Dialog>,
+    );
+
+    expect(
+      screen.getByRole("alertdialog", { name: "¿Descartar los datos cargados?" }),
+    ).not.toBeNull();
+  });
 });
