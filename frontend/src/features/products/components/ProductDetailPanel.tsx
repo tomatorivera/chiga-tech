@@ -72,8 +72,11 @@ export function ProductDetailPanel({
           </div>
         ) : editando ? (
           <>
-            <Button onClick={onCancelarEdicion}>Cancelar</Button>
+            <Button key="cancelar" onClick={onCancelarEdicion}>
+              Cancelar
+            </Button>
             <Button
+              key="guardar"
               ref={guardarRef}
               type="submit"
               form={EDITAR_PRODUCTO_FORM_ID}
@@ -86,15 +89,20 @@ export function ProductDetailPanel({
         ) : (
           <>
             {inactivo ? (
-              <Button icon={RotateCcw} disabled>
+              <Button key="reactivar" icon={RotateCcw} disabled>
                 Reactivar
               </Button>
             ) : (
-              <Button variant="danger" icon={Ban} onClick={() => producto && onDarDeBaja(producto)}>
+              <Button
+                key="dar-de-baja"
+                variant="danger"
+                icon={Ban}
+                onClick={() => producto && onDarDeBaja(producto)}
+              >
                 Dar de baja
               </Button>
             )}
-            <Button ref={editarRef} variant="primary" icon={Pencil} onClick={onEditar}>
+            <Button key="editar" ref={editarRef} variant="primary" icon={Pencil} onClick={onEditar}>
               Editar producto
             </Button>
           </>

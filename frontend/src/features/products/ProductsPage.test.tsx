@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { productosDeEjemplo } from "./services/productos.mock-data";
 import { productosService } from "./services/productos.service";
@@ -620,6 +621,25 @@ describe("ProductsPage con la edición de un producto", () => {
     fireEvent.change(within(panel).getByLabelText(campo), { target: { value: valor } });
 
   const preguntaDescartar = () => screen.queryByText("¿Descartar los cambios?");
+
+  it.each(["AMD Ryzen 5 7600", "Intel Core i3-12100F"])(
+    "abre el formulario de %s con un click nativo, sin guardar ni avisar",
+    async (nombre) => {
+      fireEvent.click(await screen.findByRole("button", { name: `Ver detalles de ${nombre}` }));
+      const panel = screen.getByRole("complementary", { name: nombre });
+
+      // En el navegador React se actualiza antes de la acción por defecto del click; jsdom no, así que se fuerza.
+      const flushAlSubir = () => flushSync(() => undefined);
+      document.addEventListener("click", flushAlSubir);
+      within(panel).getByRole("button", { name: "Editar producto" }).click();
+      document.removeEventListener("click", flushAlSubir);
+
+      await waitFor(() =>
+        expect(within(panel).getByRole("form", { name: "Editar producto" })).not.toBeNull(),
+      );
+      expect(screen.queryByText(/Se guardaron los cambios/)).toBeNull();
+    },
+  );
 
   it("pasa el panel a formulario con los datos actuales y sin el stock", async () => {
     const panel = await editar();
