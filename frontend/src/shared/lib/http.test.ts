@@ -1,6 +1,12 @@
-import { AxiosError, type AxiosResponse } from "axios";
+import axios, { AxiosError, type AxiosResponse } from "axios";
 import { describe, expect, it } from "vitest";
-import { getErrorMessage, getFieldErrors, UNEXPECTED_ERROR_MSG, NO_CONNECTION_MSG } from "./http";
+import {
+  errorDeApi,
+  getErrorMessage,
+  getFieldErrors,
+  UNEXPECTED_ERROR_MSG,
+  NO_CONNECTION_MSG,
+} from "./http";
 
 function errorConRespuesta(status: number, data: unknown): AxiosError {
   const response = { status, data } as AxiosResponse;
@@ -146,5 +152,22 @@ describe("getFieldErrors", () => {
     ["el error no viene de axios", new Error("boom")],
   ])("devuelve undefined si %s", (_caso, error) => {
     expect(getFieldErrors(error)).toBeUndefined();
+  });
+});
+
+describe("errorDeApi", () => {
+  it("arma un AxiosError con el ProblemDetails como respuesta", () => {
+    const error = errorDeApi(404, { title: "Not Found", detail: "No existe." });
+
+    expect(axios.isAxiosError(error)).toBe(true);
+    expect(error.response?.status).toBe(404);
+    expect(error.response?.data).toEqual({ status: 404, title: "Not Found", detail: "No existe." });
+    expect(getErrorMessage(error)).toBe("No existe.");
+  });
+
+  it("deja los errores de validación para getFieldErrors", () => {
+    const error = errorDeApi(400, { errors: { codigosBarras: ["Ya existe."] } });
+
+    expect(getFieldErrors(error)).toEqual({ codigosBarras: "Ya existe." });
   });
 });

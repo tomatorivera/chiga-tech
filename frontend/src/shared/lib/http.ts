@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError, AxiosHeaders } from "axios";
 import type { ProblemDetails } from "../types/api.types";
 
 export const http = axios.create();
@@ -30,4 +30,20 @@ export function getFieldErrors<TField extends string>(
   return Object.fromEntries(entries.map(([campo, mensajes]) => [campo, mensajes[0]])) as Partial<
     Record<TField, string>
   >;
+}
+
+// Arma el mismo error que lanzaría axios ante una respuesta de la API, para los servicios mock.
+export function errorDeApi(
+  status: number,
+  problemDetails: ProblemDetails,
+): AxiosError<ProblemDetails> {
+  const config = { headers: new AxiosHeaders() };
+  const data = { status, ...problemDetails };
+  return new AxiosError(
+    `Request failed with status code ${status}`,
+    status < 500 ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_BAD_RESPONSE,
+    config,
+    null,
+    { status, statusText: problemDetails.title ?? "", data, headers: {}, config },
+  );
 }
