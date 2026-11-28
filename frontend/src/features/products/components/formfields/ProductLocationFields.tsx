@@ -1,7 +1,7 @@
 import { FormSelect } from "../../../../shared/components/form/FormSelect";
 
 const sectores = ["A", "B"];
-const estantes = ["1", "2", "3"];
+const estantes = ["1", "2", "3", "4"];
 
 interface ProductLocationFieldsProps {
   sector: string;
