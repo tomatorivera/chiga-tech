@@ -24,6 +24,8 @@ Se utiliza la librería de Axios para hacer las peticiones.
 
 En desarrollo, Vite manda `/api` y `/auth` al backend en http://localhost:5098 ([ADR técnico 0003](../docs/adr/tecnico/0003-autenticacion-con-cookie.md)): llamalos con rutas relativas (`/auth/login`), sin host.
 
+Lo que el backend todavía no tiene, usa servicios mock con la misma interfaz. `VITE_USAR_MOCKS` en `.env.development` y `.env.production` elige entre el mock (`true`) y la API (`false`).
+
 ## Estructura
 
 ```
