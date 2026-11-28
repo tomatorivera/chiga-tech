@@ -39,7 +39,12 @@ function DatoProducto({ icon: Icon, label, valorClassName, children }: DatoProdu
   );
 }
 
-export function ProductDetail({ producto }: { producto: ProductoDTO }) {
+interface ProductDetailProps {
+  producto: ProductoDTO;
+  onAjustarStock: () => void;
+}
+
+export function ProductDetail({ producto, onAjustarStock }: ProductDetailProps) {
   const inactivo = producto.estado === "Inactivo";
   const stock = presentarStock(producto);
   const alerta = stock.alerta ? describirAlerta(producto, stock.estado) : null;
@@ -78,7 +83,7 @@ export function ProductDetail({ producto }: { producto: ProductoDTO }) {
             </dd>
             <dd className="text-sm text-ink-soft">{describirStockMinimo(producto.stockMinimo)}</dd>
           </dl>
-          <Button icon={ArrowUpDown} disabled className="self-start">
+          <Button icon={ArrowUpDown} onClick={onAjustarStock} className="self-start">
             Ajustar stock
           </Button>
         </div>

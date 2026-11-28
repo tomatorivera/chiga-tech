@@ -7,7 +7,12 @@ import { ProductDetail } from "./ProductDetail";
 
 export const DETALLE_PRODUCTO_ID = "detalle-producto";
 
-function AccionesProducto({ inactivo }: { inactivo: boolean }) {
+interface AccionesProductoProps {
+  inactivo: boolean;
+  onDarDeBaja: () => void;
+}
+
+function AccionesProducto({ inactivo, onDarDeBaja }: AccionesProductoProps) {
   return (
     <>
       {inactivo ? (
@@ -15,7 +20,7 @@ function AccionesProducto({ inactivo }: { inactivo: boolean }) {
           Reactivar
         </Button>
       ) : (
-        <Button variant="danger" icon={Ban} disabled>
+        <Button variant="danger" icon={Ban} onClick={onDarDeBaja}>
           Dar de baja
         </Button>
       )}
@@ -26,7 +31,17 @@ function AccionesProducto({ inactivo }: { inactivo: boolean }) {
   );
 }
 
-export function ProductDetailPanel({ panel }: { panel: DetailPanelState<ProductoDTO> }) {
+interface ProductDetailPanelProps {
+  panel: DetailPanelState<ProductoDTO>;
+  onAjustarStock: (producto: ProductoDTO) => void;
+  onDarDeBaja: (producto: ProductoDTO) => void;
+}
+
+export function ProductDetailPanel({
+  panel,
+  onAjustarStock,
+  onDarDeBaja,
+}: ProductDetailPanelProps) {
   const producto = panel.shown;
 
   return (
@@ -35,9 +50,16 @@ export function ProductDetailPanel({ panel }: { panel: DetailPanelState<Producto
       panel={panel}
       title={producto?.nombre}
       context={producto && `${producto.familia} / ${producto.categoria}`}
-      actions={<AccionesProducto inactivo={producto?.estado === "Inactivo"} />}
+      actions={
+        <AccionesProducto
+          inactivo={producto?.estado === "Inactivo"}
+          onDarDeBaja={() => producto && onDarDeBaja(producto)}
+        />
+      }
     >
-      {producto && <ProductDetail producto={producto} />}
+      {producto && (
+        <ProductDetail producto={producto} onAjustarStock={() => onAjustarStock(producto)} />
+      )}
     </DetailPanel>
   );
 }

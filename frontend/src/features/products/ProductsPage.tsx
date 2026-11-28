@@ -1,18 +1,26 @@
 import { useRef, useState } from "react";
 import { Download, Plus } from "lucide-react";
 import { Button } from "../../shared/components/Button";
-import { EmptyState } from "../../shared/components/EmptyState";
 import { Notice } from "../../shared/components/Notice";
 import { PageHeader } from "../../shared/components/PageHeader";
-import { TableSkeleton } from "../../shared/components/table/TableSkeleton";
+import { Toast } from "../../shared/components/Toast";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle";
+import { useToast } from "../../shared/hooks/useToast";
 import { ProductDetailPanel } from "./components/ProductDetailPanel";
+import { ProductDialog } from "./components/dialogs/ProductDialog";
 import { ProductFilters } from "./components/ProductFilters";
 import { ProductKpis } from "./components/ProductKpis";
-import { ProductsTable } from "./components/ProductsTable";
+import { ProductResults } from "./components/ProductResults";
 import { useBusquedaProductos } from "./hooks/useBusquedaProductos";
+import { useCambiosProductos } from "./hooks/useCambiosProductos";
 import { useProductPanel } from "./hooks/useProductPanel";
-import type { FiltrosProductos } from "./types/productos.types";
+import type { ProductoDTO } from "./models/ProductoDTO";
+import type {
+  DatosNuevoProducto,
+  DialogoProducto,
+  FiltrosProductos,
+  MovimientoStock,
+} from "./types/productos.types";
 import { filtrarProductos } from "./utils/productos.utils";
 
 const filtrosIniciales: FiltrosProductos = { familia: "", estado: "Todos" };
@@ -21,11 +29,15 @@ export const ProductsPage = () => {
   useDocumentTitle("Productos");
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const abridorRef = useRef<HTMLElement | null>(null);
 
-  const { busqueda, setBusqueda, productos, catalogo, cargando, primeraCarga, error } =
+  const { busqueda, setBusqueda, cargando, primeraCarga, error, ...resultado } =
     useBusquedaProductos();
+  const cambios = useCambiosProductos(resultado.productos, resultado.catalogo, busqueda);
+  const { productos, catalogo } = cambios;
   const [filtros, setFiltros] = useState(filtrosIniciales);
-  const codigoBuscado = busqueda.trim();
+  const [dialogo, setDialogo] = useState<DialogoProducto | null>(null);
+  const aviso = useToast();
 
   const productosVisibles = filtrarProductos(productos, filtros);
   const panelDetalle = useProductPanel(productosVisibles, productos, busqueda, inputRef);
@@ -40,44 +52,31 @@ export const ProductsPage = () => {
     setFiltros(filtrosIniciales);
   };
 
-  let resultados = null;
+  const abrirDialogo = (siguiente: DialogoProducto) => {
+    if (document.activeElement instanceof HTMLElement) abridorRef.current = document.activeElement;
+    setDialogo(siguiente);
+  };
+  const cerrarDialogo = () => setDialogo(null);
 
-  if (primeraCarga) {
-    resultados = <TableSkeleton label="Cargando productos" />;
-  } else if (productosVisibles.length > 0) {
-    resultados = (
-      <div
-        key={`${filtros.familia}|${filtros.estado}`}
-        className={`flex flex-col gap-6 transition-opacity motion-safe:animate-results-in max-[639px]:gap-8 ${
-          cargando ? "opacity-60" : ""
-        }`}
-      >
-        <ProductsTable
-          productos={productos}
-          visibles={productosVisibles}
-          filtrando={codigoBuscado !== "" || filtros.estado !== "Todos"}
-          seleccionadoId={panelDetalle.selectedId}
-          onSelect={panelDetalle.toggle}
-        />
-      </div>
-    );
-  } else if (!cargando) {
-    resultados = (
-      <EmptyState
-        title={
-          codigoBuscado
-            ? `No hay productos con «${codigoBuscado}».`
-            : "No hay productos con estos filtros."
-        }
-        description={
-          codigoBuscado
-            ? "Probá con otra parte del nombre o escaneá el código de barras."
-            : "Cambiá la familia o el filtro para ver otros."
-        }
-        action={<Button onClick={limpiarFiltros}>Mostrar todos los productos</Button>}
-      />
-    );
-  }
+  const agregarProducto = (datos: DatosNuevoProducto) => {
+    const nuevo = cambios.agregar(datos);
+    limpiarFiltros();
+    if (abridorRef.current) panelDetalle.toggle(nuevo, abridorRef.current);
+    cerrarDialogo();
+    aviso.show(`Se agregó «${nuevo.nombre}». Cargá su stock con «Ajustar stock».`);
+  };
+
+  const registrarMovimiento = (producto: ProductoDTO, { tipo, delta }: MovimientoStock) => {
+    cambios.ajustarStock(producto.id, delta);
+    cerrarDialogo();
+    aviso.show(`${tipo === "Ingreso" ? "Ingreso" : "Ajuste"} registrado en «${producto.nombre}»`);
+  };
+
+  const darDeBaja = (producto: ProductoDTO, motivo: string) => {
+    cambios.darDeBaja(producto.id, motivo);
+    cerrarDialogo();
+    aviso.show(`«${producto.nombre}» quedó inactivo`);
+  };
 
   return (
     <>
@@ -89,7 +88,7 @@ export const ProductsPage = () => {
             <Button icon={Download} disabled>
               Exportar
             </Button>
-            <Button variant="primary" icon={Plus} disabled>
+            <Button variant="primary" icon={Plus} onClick={() => abrirDialogo({ tipo: "alta" })}>
               Agregar producto
             </Button>
           </>
@@ -97,7 +96,7 @@ export const ProductsPage = () => {
       />
 
       <div className="px-8 pt-6 pb-12 max-[639px]:px-4">
-        <div className="mx-auto flex max-w-350 flex-col gap-6 max-[639px]:gap-8">
+        <div className="mx-auto flex max-w-350 flex-col gap-10 max-[639px]:gap-8">
           <ProductKpis catalogo={catalogo} />
 
           <ProductFilters
@@ -122,13 +121,37 @@ export const ProductsPage = () => {
                   {error}
                 </Notice>
               )}
-              {resultados}
+              <ProductResults
+                primeraCarga={primeraCarga}
+                cargando={cargando}
+                productos={productos}
+                visibles={productosVisibles}
+                busqueda={busqueda.trim()}
+                filtros={filtros}
+                seleccionadoId={panelDetalle.selectedId}
+                onSelect={panelDetalle.toggle}
+                onMostrarTodos={limpiarFiltros}
+              />
             </section>
 
-            <ProductDetailPanel panel={panelDetalle} />
+            <ProductDetailPanel
+              panel={panelDetalle}
+              onAjustarStock={(producto) => abrirDialogo({ tipo: "ajuste", producto })}
+              onDarDeBaja={(producto) => abrirDialogo({ tipo: "baja", producto })}
+            />
           </div>
         </div>
       </div>
+
+      <ProductDialog
+        dialogo={dialogo}
+        catalogo={catalogo}
+        onClose={cerrarDialogo}
+        onAgregar={agregarProducto}
+        onAjustarStock={registrarMovimiento}
+        onDarDeBaja={darDeBaja}
+      />
+      <Toast message={aviso.message} />
     </>
   );
 };
