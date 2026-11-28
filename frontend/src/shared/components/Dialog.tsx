@@ -43,6 +43,7 @@ export function Dialog({
     <dialog
       ref={dialogRef}
       role={danger ? "alertdialog" : undefined}
+      aria-modal="true"
       aria-labelledby={`${id}-titulo`}
       aria-describedby={description ? `${id}-descripcion` : undefined}
       onCancel={(event) => event.preventDefault()}
