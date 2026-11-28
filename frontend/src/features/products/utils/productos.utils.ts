@@ -37,7 +37,9 @@ export function agruparPorFamilia(productos: readonly ProductoDTO[]): GrupoFamil
 
   for (const producto of productos) {
     const categorias = familias.get(producto.familia) ?? new Map<string, ProductoDTO[]>();
-    categorias.set(producto.categoria, [...(categorias.get(producto.categoria) ?? []), producto]);
+    const lista = categorias.get(producto.categoria);
+    if (lista) lista.push(producto);
+    else categorias.set(producto.categoria, [producto]);
     familias.set(producto.familia, categorias);
   }
 
