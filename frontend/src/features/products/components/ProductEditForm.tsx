@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { EstadoGuardarProducto } from "../actions/guardar-producto.action";
 import type { EdicionProducto } from "../hooks/useEdicionProducto";
 import { ProductFormFields } from "./formfields/ProductFormFields";
 
@@ -6,10 +7,11 @@ export const EDITAR_PRODUCTO_FORM_ID = "editar-producto";
 
 interface ProductEditFormProps {
   edicion: EdicionProducto;
-  onSubmit: () => void;
+  estado: EstadoGuardarProducto;
+  onSubmit: (formData: FormData) => void;
 }
 
-export function ProductEditForm({ edicion, onSubmit }: ProductEditFormProps) {
+export function ProductEditForm({ edicion, estado, onSubmit }: ProductEditFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function ProductEditForm({ edicion, onSubmit }: ProductEditFormProps) {
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit();
+        onSubmit(new FormData(event.currentTarget));
       }}
       className="flex flex-col gap-5"
     >
@@ -32,10 +34,9 @@ export function ProductEditForm({ edicion, onSubmit }: ProductEditFormProps) {
         form={edicion.form}
         codigos={edicion.codigos}
         categorias={edicion.categorias}
-        erroresApi={edicion.erroresApi}
+        estado={estado}
         onChange={edicion.cambiar}
         onCodigosChange={edicion.cambiarCodigos}
-        error={edicion.error}
       />
     </form>
   );

@@ -21,7 +21,6 @@ export function useEdicionProducto(producto: ProductoDTO | null, categorias: Cat
     producto
       ? { form: formularioDe(producto), codigos: producto.codigosBarras }
       : { form: formularioVacio, codigos: [] },
-    categorias,
   );
   const hayCambios = sesion !== null && formulario.hayCambios;
 

@@ -1,7 +1,6 @@
 import type { CategoriaDTO } from "../../models/CategoriaDTO";
-import type { MovimientoStockCrearDTO } from "../../models/MovimientoStockCrearDTO";
+import type { TipoMovimiento } from "../../models/MovimientoStockCrearDTO";
 import type { ProductoDTO } from "../../models/ProductoDTO";
-import type { ProductoGuardarDTO } from "../../models/ProductoGuardarDTO";
 import type { DialogoProducto } from "../../types/productos.types";
 import { AgregarProductoDialog } from "./AgregarProductoDialog";
 import { AjustarStockDialog } from "./AjustarStockDialog";
@@ -11,22 +10,22 @@ interface ProductDialogProps {
   dialogo: DialogoProducto | null;
   categorias: CategoriaDTO[];
   onClose: () => void;
-  onAgregar: (datos: ProductoGuardarDTO) => Promise<void>;
-  onAjustarStock: (producto: ProductoDTO, movimiento: MovimientoStockCrearDTO) => void;
-  onDarDeBaja: (producto: ProductoDTO, motivo: string) => void;
+  onAgregado: (producto: ProductoDTO) => Promise<void>;
+  onStockAjustado: (producto: ProductoDTO, tipo: TipoMovimiento) => Promise<void>;
+  onDadoDeBaja: (producto: ProductoDTO) => Promise<void>;
 }
 
 export function ProductDialog({
   dialogo,
   categorias,
   onClose,
-  onAgregar,
-  onAjustarStock,
-  onDarDeBaja,
+  onAgregado,
+  onStockAjustado,
+  onDadoDeBaja,
 }: ProductDialogProps) {
   if (dialogo?.tipo === "alta") {
     return (
-      <AgregarProductoDialog categorias={categorias} onClose={onClose} onConfirm={onAgregar} />
+      <AgregarProductoDialog categorias={categorias} onClose={onClose} onAgregado={onAgregado} />
     );
   }
   if (dialogo?.tipo === "ajuste") {
@@ -34,7 +33,7 @@ export function ProductDialog({
       <AjustarStockDialog
         producto={dialogo.producto}
         onClose={onClose}
-        onConfirm={(movimiento) => onAjustarStock(dialogo.producto, movimiento)}
+        onRegistrado={(tipo) => onStockAjustado(dialogo.producto, tipo)}
       />
     );
   }
@@ -43,7 +42,7 @@ export function ProductDialog({
       <DarDeBajaDialog
         producto={dialogo.producto}
         onClose={onClose}
-        onConfirm={(motivo) => onDarDeBaja(dialogo.producto, motivo)}
+        onDadoDeBaja={() => onDadoDeBaja(dialogo.producto)}
       />
     );
   }

@@ -1,22 +1,29 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { errorDeApi } from "../../../../shared/lib/http";
-import { categoriasDeEjemplo } from "../../services/productos.mock-data";
+import type { ProductoDTO } from "../../models/ProductoDTO";
+import { categoriasDeEjemplo, productosDeEjemplo } from "../../services/productos.mock-data";
+import { productosService } from "../../services/productos.service";
 import { AgregarProductoDialog } from "./AgregarProductoDialog";
+
+const [ryzen] = productosDeEjemplo;
 
 const abrir = () => {
   const onClose = vi.fn();
-  const onConfirm = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+  const onAgregado = vi.fn<(producto: ProductoDTO) => Promise<void>>().mockResolvedValue();
+  const crear = vi.spyOn(productosService, "crear").mockResolvedValue(ryzen);
   render(
     <AgregarProductoDialog
       categorias={categoriasDeEjemplo}
       onClose={onClose}
-      onConfirm={onConfirm}
+      onAgregado={onAgregado}
     />,
   );
-  return { onClose, onConfirm };
+  return { onClose, onAgregado, crear };
 };
+
+const agregar = () => fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
 
 const escribir = (campo: string, valor: string) =>
   fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
@@ -36,7 +43,10 @@ const completar = () => {
 };
 
 describe("AgregarProductoDialog", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("abre con el foco en los códigos de barras", () => {
     abrir();
@@ -54,12 +64,13 @@ describe("AgregarProductoDialog", () => {
     expect(grupos).toEqual(["Hardware", "Periféricos"]);
   });
 
-  it("no agrega con campos vacíos y marca cada obligatorio", () => {
-    const { onConfirm } = abrir();
+  it("no agrega con campos vacíos y marca cada obligatorio", async () => {
+    const { crear } = abrir();
 
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
+    agregar();
 
-    expect(onConfirm).not.toHaveBeenCalled();
+    expect(await screen.findByText("Escribí el nombre del producto.")).not.toBeNull();
+    expect(crear).not.toHaveBeenCalled();
     for (const mensaje of [
       "Escaneá o escribí al menos un código de barras.",
       "Escribí el nombre del producto.",
@@ -72,18 +83,63 @@ describe("AgregarProductoDialog", () => {
     }
   });
 
-  it("muestra en los códigos el error del servicio y sigue abierto", async () => {
-    const { onConfirm, onClose } = abrir();
-    onConfirm.mockRejectedValue(
-      errorDeApi(400, { errors: { codigosBarras: ["El código ya es de «AMD Ryzen 5 7600»."] } }),
+  it("muestra en cada campo el error del servicio y sigue abierto", async () => {
+    const { crear, onAgregado } = abrir();
+    crear.mockRejectedValue(
+      errorDeApi(400, {
+        errors: {
+          codigosBarras: ["El código ya es de «AMD Ryzen 5 7600»."],
+          categoriaId: ["La categoría no existe."],
+        },
+      }),
     );
 
     completar();
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
+    agregar();
 
     expect(await screen.findByText("El código ya es de «AMD Ryzen 5 7600».")).not.toBeNull();
     expect(screen.getByLabelText("Códigos de barras").getAttribute("aria-invalid")).toBe("true");
-    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText("La categoría no existe.")).not.toBeNull();
+    expect(screen.getByLabelText("Categoría").getAttribute("aria-invalid")).toBe("true");
+    expect(onAgregado).not.toHaveBeenCalled();
+  });
+
+  it("deja de marcar un campo con error en cuanto se lo corrige", async () => {
+    abrir();
+    agregar();
+    await screen.findByText("Escribí el nombre del producto.");
+
+    escribir("Nombre", "Mouse");
+
+    expect(screen.queryByText("Escribí el nombre del producto.")).toBeNull();
+    expect(screen.getByText("Elegí la categoría.")).not.toBeNull();
+  });
+
+  it("muestra el error general del servicio", async () => {
+    const { crear } = abrir();
+    crear.mockRejectedValue(errorDeApi(500, { detail: "No se pudo guardar el producto." }));
+
+    completar();
+    agregar();
+
+    expect((await screen.findByRole("alert")).textContent).toBe("No se pudo guardar el producto.");
+  });
+
+  it("deshabilita «Agregar producto» mientras guarda", async () => {
+    const { crear, onAgregado } = abrir();
+    let terminar: (producto: ProductoDTO) => void = () => undefined;
+    crear.mockReturnValue(new Promise((resolve) => (terminar = resolve)));
+
+    completar();
+    agregar();
+
+    const boton = screen.getByRole<HTMLButtonElement>("button", { name: "Agregar producto" });
+    await waitFor(() => expect(boton.disabled).toBe(true));
+    fireEvent.click(boton);
+    expect(crear).toHaveBeenCalledTimes(1);
+
+    terminar(ryzen);
+    await waitFor(() => expect(onAgregado).toHaveBeenCalledWith(ryzen));
   });
 
   it("avisa un código repetido en la lista y no lo suma", () => {
@@ -96,13 +152,14 @@ describe("AgregarProductoDialog", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
-  it("Enter en el campo de códigos no envía el formulario", () => {
-    const { onConfirm } = abrir();
+  it("Enter en el campo de códigos no envía el formulario", async () => {
+    const { crear } = abrir();
 
     completar();
     sumarCodigo("7791234500135");
 
-    expect(onConfirm).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(crear).not.toHaveBeenCalled();
   });
 
   it("el estante se habilita al elegir un sector", () => {
@@ -116,15 +173,16 @@ describe("AgregarProductoDialog", () => {
     expect(estante.disabled).toBe(false);
   });
 
-  it("agrega el producto con el id de su categoría y su ubicación", () => {
-    const { onConfirm } = abrir();
+  it("agrega el producto con el id de su categoría y su ubicación", async () => {
+    const { crear, onAgregado } = abrir();
 
     completar();
     escribir("Sector", "B");
     escribir("Estante", "2");
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
+    agregar();
 
-    expect(onConfirm).toHaveBeenCalledWith({
+    await waitFor(() => expect(onAgregado).toHaveBeenCalledWith(ryzen));
+    expect(crear).toHaveBeenCalledWith({
       nombre: "Mouse Logitech G305",
       categoriaId: 7,
       codigosBarras: ["7791234500134"],
@@ -135,30 +193,32 @@ describe("AgregarProductoDialog", () => {
     });
   });
 
-  it("agrega con varios códigos, sumando también el que quedó escrito sin Enter", () => {
-    const { onConfirm } = abrir();
+  it("agrega con varios códigos, sumando también el que quedó escrito sin Enter", async () => {
+    const { crear } = abrir();
 
     completar();
     sumarCodigo("7791234500135");
     escribir("Códigos de barras", "7791234500136");
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
+    agregar();
 
-    expect(onConfirm).toHaveBeenCalledWith(
+    await waitFor(() => expect(crear).toHaveBeenCalled());
+    expect(crear).toHaveBeenCalledWith(
       expect.objectContaining({
         codigosBarras: ["7791234500134", "7791234500135", "7791234500136"],
       }),
     );
   });
 
-  it("alcanza con escanear un solo código sin Enter", () => {
-    const { onConfirm } = abrir();
+  it("alcanza con escanear un solo código sin Enter", async () => {
+    const { crear } = abrir();
 
     completar();
     fireEvent.click(screen.getByRole("button", { name: "Quitar código 7791234500134" }));
     escribir("Códigos de barras", "7791234500140");
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
+    agregar();
 
-    expect(onConfirm).toHaveBeenCalledWith(
+    await waitFor(() => expect(crear).toHaveBeenCalled());
+    expect(crear).toHaveBeenCalledWith(
       expect.objectContaining({ codigosBarras: ["7791234500140"] }),
     );
   });
@@ -203,15 +263,17 @@ describe("AgregarProductoDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("avisa sin bloquear cuando el precio queda por debajo del costo", () => {
-    const { onConfirm } = abrir();
+  it("avisa sin bloquear cuando el precio queda por debajo del costo", async () => {
+    const { crear } = abrir();
     completar();
     expect(screen.queryByText(/por debajo del costo/)).toBeNull();
 
     escribir("Precio sin IVA", "30.000");
 
     expect(screen.getByText(/por debajo del costo/)).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
-    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ precioUnitario: 30000 }));
+    agregar();
+    await waitFor(() =>
+      expect(crear).toHaveBeenCalledWith(expect.objectContaining({ precioUnitario: 30000 })),
+    );
   });
 });

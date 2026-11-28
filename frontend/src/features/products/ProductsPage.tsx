@@ -16,9 +16,8 @@ import { useBusquedaProductos } from "./hooks/useBusquedaProductos";
 import { useEdicionProducto } from "./hooks/useEdicionProducto";
 import { useProductPanel } from "./hooks/useProductPanel";
 import type { CategoriaDTO } from "./models/CategoriaDTO";
-import type { MovimientoStockCrearDTO } from "./models/MovimientoStockCrearDTO";
+import type { TipoMovimiento } from "./models/MovimientoStockCrearDTO";
 import type { ProductoDTO } from "./models/ProductoDTO";
-import type { ProductoGuardarDTO } from "./models/ProductoGuardarDTO";
 import { productosService } from "./services/productos.service";
 import type { DialogoProducto, FiltrosProductos } from "./types/productos.types";
 import { filtrarProductos } from "./utils/productos.utils";
@@ -98,22 +97,13 @@ export const ProductsPage = () => {
   };
   const cerrarDialogo = () => setDialogo(null);
 
-  const guardarEdicion = async () => {
-    const datos = edicion.intentar();
-    if (!datos || !panelDetalle.shown) return;
-    try {
-      await productosService.actualizar(panelDetalle.shown.id, datos);
-    } catch (cause) {
-      edicion.rechazar(cause);
-      return;
-    }
+  const edicionGuardada = async (producto: ProductoDTO) => {
     await recargar();
     edicion.cancelar();
-    aviso.show(`Se guardaron los cambios de «${datos.nombre}»`);
+    aviso.show(`Se guardaron los cambios de «${producto.nombre}»`);
   };
 
-  const agregarProducto = async (datos: ProductoGuardarDTO) => {
-    const nuevo = await productosService.crear(datos);
+  const productoAgregado = async (nuevo: ProductoDTO) => {
     limpiarFiltros();
     await recargar("");
     if (abridorRef.current) panelDetalle.toggle(nuevo, abridorRef.current);
@@ -121,35 +111,27 @@ export const ProductsPage = () => {
     aviso.show(`Se agregó «${nuevo.nombre}». Cargá su stock con «Ajustar stock».`);
   };
 
-  const cambiarProducto = async (cambio: Promise<ProductoDTO>, mensaje: string) => {
-    try {
-      await cambio;
-    } catch (cause) {
-      aviso.show(getErrorMessage(cause));
-      return;
-    }
+  const terminarCambio = async (mensaje: string) => {
     await recargar();
     cerrarDialogo();
     aviso.show(mensaje);
   };
 
-  const registrarMovimiento = (producto: ProductoDTO, movimiento: MovimientoStockCrearDTO) =>
-    void cambiarProducto(
-      productosService.registrarMovimiento(producto.id, movimiento),
-      `${movimiento.tipo === "Ingreso" ? "Ingreso" : "Ajuste"} registrado en «${producto.nombre}»`,
-    );
+  const stockAjustado = (producto: ProductoDTO, tipo: TipoMovimiento) =>
+    terminarCambio(`${tipo} registrado en «${producto.nombre}»`);
 
-  const darDeBaja = (producto: ProductoDTO, motivo: string) =>
-    void cambiarProducto(
-      productosService.darDeBaja(producto.id, motivo),
-      `«${producto.nombre}» quedó inactivo`,
-    );
+  const productoDadoDeBaja = (producto: ProductoDTO) =>
+    terminarCambio(`«${producto.nombre}» quedó inactivo`);
 
-  const reactivar = (producto: ProductoDTO) =>
-    void cambiarProducto(
-      productosService.reactivar(producto.id),
-      `Se reactivó «${producto.nombre}»`,
-    );
+  const reactivar = async (producto: ProductoDTO) => {
+    try {
+      await productosService.reactivar(producto.id);
+    } catch (cause) {
+      aviso.show(getErrorMessage(cause));
+      return;
+    }
+    await terminarCambio(`Se reactivó «${producto.nombre}»`);
+  };
 
   return (
     <>
@@ -223,10 +205,10 @@ export const ProductsPage = () => {
               edicion={edicion}
               onEditar={edicion.empezar}
               onCancelarEdicion={() => salir(() => undefined)}
-              onGuardar={() => void guardarEdicion()}
+              onGuardado={edicionGuardada}
               onAjustarStock={(producto) => abrirDialogo({ tipo: "ajuste", producto })}
               onDarDeBaja={(producto) => abrirDialogo({ tipo: "baja", producto })}
-              onReactivar={reactivar}
+              onReactivar={(producto) => void reactivar(producto)}
             />
           </div>
         </div>
@@ -236,9 +218,9 @@ export const ProductsPage = () => {
         dialogo={dialogo}
         categorias={categorias}
         onClose={cerrarDialogo}
-        onAgregar={agregarProducto}
-        onAjustarStock={registrarMovimiento}
-        onDarDeBaja={darDeBaja}
+        onAgregado={productoAgregado}
+        onStockAjustado={stockAjustado}
+        onDadoDeBaja={productoDadoDeBaja}
       />
       <Toast message={aviso.message} />
     </>

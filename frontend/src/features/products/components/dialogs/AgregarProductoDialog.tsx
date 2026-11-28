@@ -3,9 +3,11 @@ import { PackagePlus, Plus, TriangleAlert } from "lucide-react";
 import { Button } from "../../../../shared/components/Button";
 import { Dialog } from "../../../../shared/components/Dialog";
 import { Notice } from "../../../../shared/components/Notice";
+import { agregarProductoAction } from "../../actions/guardar-producto.action";
+import { useAccionProducto } from "../../hooks/useAccionProducto";
 import { useFormularioProducto } from "../../hooks/useFormularioProducto";
 import type { CategoriaDTO } from "../../models/CategoriaDTO";
-import type { ProductoGuardarDTO } from "../../models/ProductoGuardarDTO";
+import type { ProductoDTO } from "../../models/ProductoDTO";
 import { formularioVacio } from "../../utils/productos.utils";
 import { ProductFormFields } from "../formfields/ProductFormFields";
 
@@ -14,15 +16,19 @@ const inicial = { form: formularioVacio, codigos: [] };
 interface AgregarProductoDialogProps {
   categorias: CategoriaDTO[];
   onClose: () => void;
-  onConfirm: (datos: ProductoGuardarDTO) => Promise<void>;
+  onAgregado: (producto: ProductoDTO) => Promise<void>;
 }
 
 export function AgregarProductoDialog({
   categorias,
   onClose,
-  onConfirm,
+  onAgregado,
 }: AgregarProductoDialogProps) {
-  const formulario = useFormularioProducto(inicial, categorias);
+  const formulario = useFormularioProducto(inicial);
+  const { estado, guardando, enviar } = useAccionProducto(
+    (prev, formData) => agregarProductoAction(categorias, prev, formData),
+    onAgregado,
+  );
   const [descartando, setDescartando] = useState(false);
   const seguirRef = useRef<HTMLButtonElement>(null);
   const preguntaId = useId();
@@ -30,12 +36,6 @@ export function AgregarProductoDialog({
   useEffect(() => {
     if (descartando) seguirRef.current?.focus();
   }, [descartando]);
-
-  const agregar = () => {
-    if (descartando) return;
-    const datos = formulario.intentar();
-    if (datos) onConfirm(datos).catch(formulario.rechazar);
-  };
 
   const pedirCierre = () => {
     if (formulario.hayCambios) setDescartando((actual) => !actual);
@@ -66,7 +66,9 @@ export function AgregarProductoDialog({
       description="Empezá por los códigos de barras. Todo es obligatorio salvo la ubicación."
       icon={PackagePlus}
       onClose={pedirCierre}
-      onSubmit={agregar}
+      onSubmit={(formData) => {
+        if (!descartando) enviar(formData);
+      }}
       confirmationLabelId={descartando ? preguntaId : undefined}
       footer={
         descartando ? (
@@ -74,7 +76,7 @@ export function AgregarProductoDialog({
         ) : (
           <>
             <Button onClick={pedirCierre}>Cancelar</Button>
-            <Button type="submit" variant="primary" icon={Plus}>
+            <Button type="submit" variant="primary" icon={Plus} loading={guardando}>
               Agregar producto
             </Button>
           </>
@@ -85,10 +87,9 @@ export function AgregarProductoDialog({
         form={formulario.form}
         codigos={formulario.codigos}
         categorias={categorias}
-        erroresApi={formulario.erroresApi}
+        estado={estado}
         onChange={formulario.cambiar}
         onCodigosChange={formulario.cambiarCodigos}
-        error={formulario.error}
       />
 
       <Notice tone="info">

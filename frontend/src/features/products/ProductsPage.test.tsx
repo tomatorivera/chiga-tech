@@ -725,12 +725,38 @@ describe("ProductsPage con la edición de un producto", () => {
     escribir(panel, "Costo unitario", "abc");
     fireEvent.click(within(panel).getByRole("button", { name: "Guardar cambios" }));
 
-    expect(within(panel).getByText("Escribí el nombre del producto.")).not.toBeNull();
+    expect(await within(panel).findByText("Escribí el nombre del producto.")).not.toBeNull();
     expect(
       within(panel).getByText("Escribí el costo en números, por ejemplo 21.000."),
     ).not.toBeNull();
     expect(within(panel).getByRole("form")).not.toBeNull();
     expect(screen.queryByText(/Se guardaron los cambios/)).toBeNull();
+  });
+
+  it("deshabilita «Guardar cambios» mientras guarda y no envía dos veces", async () => {
+    const actualizar = vi.spyOn(productosService, "actualizar");
+    let terminar: () => void = () => undefined;
+    actualizar.mockImplementation(
+      (id, dto) =>
+        new Promise((resolve) => {
+          terminar = () => resolve({ ...productosDeEjemplo[0], id, nombre: dto.nombre });
+        }),
+    );
+    const panel = await editar();
+
+    escribir(panel, "Nombre", "AMD Ryzen 5 7600X");
+    const guardar = within(panel).getByRole<HTMLButtonElement>("button", {
+      name: "Guardar cambios",
+    });
+    fireEvent.click(guardar);
+    await waitFor(() => expect(guardar.disabled).toBe(true));
+    fireEvent.submit(within(panel).getByRole("form"));
+    expect(actualizar).toHaveBeenCalledTimes(1);
+
+    terminar();
+    expect(
+      await screen.findByText("Se guardaron los cambios de «AMD Ryzen 5 7600X»"),
+    ).not.toBeNull();
   });
 
   it("rechaza un código de otro producto y acepta volver a cargar uno propio", async () => {

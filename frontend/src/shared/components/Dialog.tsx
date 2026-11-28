@@ -9,7 +9,7 @@ interface DialogProps {
   // Id de la pregunta que nombra la confirmación: con él, el pie pasa a ser un alertdialog.
   confirmationLabelId?: string;
   onClose: () => void;
-  onSubmit: () => void;
+  onSubmit: (formData: FormData) => void;
   footer: ReactNode;
   children: ReactNode;
 }
@@ -60,7 +60,7 @@ export function Dialog({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          onSubmit();
+          onSubmit(new FormData(event.currentTarget));
         }}
       >
         <div className="flex flex-col gap-5 p-6 max-[639px]:p-5">

@@ -4,8 +4,12 @@ import { Button } from "../../../../shared/components/Button";
 import { Dialog } from "../../../../shared/components/Dialog";
 import { TextAreaField } from "../../../../shared/components/form/TextAreaField";
 import { Notice } from "../../../../shared/components/Notice";
+import { useActionErrors } from "../../../../shared/hooks/useActionErrors";
 import { plural } from "../../../../shared/utils/format";
+import { darDeBajaAction } from "../../actions/dar-de-baja.action";
+import { useAccionProducto } from "../../hooks/useAccionProducto";
 import type { ProductoDTO } from "../../models/ProductoDTO";
+import { LARGO_MAXIMO_MOTIVO } from "../../utils/stock.utils";
 
 function describirStockRestante(stock: number): string {
   const unidades = plural(Math.abs(stock), "unidad", "unidades");
@@ -17,18 +21,16 @@ function describirStockRestante(stock: number): string {
 interface DarDeBajaDialogProps {
   producto: ProductoDTO;
   onClose: () => void;
-  onConfirm: (motivo: string) => void;
+  onDadoDeBaja: () => Promise<void>;
 }
 
-export function DarDeBajaDialog({ producto, onClose, onConfirm }: DarDeBajaDialogProps) {
+export function DarDeBajaDialog({ producto, onClose, onDadoDeBaja }: DarDeBajaDialogProps) {
   const [motivo, setMotivo] = useState("");
-  const [intentado, setIntentado] = useState(false);
-  const error = intentado && motivo.trim() === "";
-
-  const darDeBaja = () => {
-    if (motivo.trim() === "") setIntentado(true);
-    else onConfirm(motivo.trim());
-  };
+  const { estado, guardando, enviar } = useAccionProducto(
+    (prev, formData) => darDeBajaAction(producto.id, prev, formData),
+    onDadoDeBaja,
+  );
+  const { fieldErrors: errores, message, markEdited } = useActionErrors(estado);
 
   return (
     <Dialog
@@ -37,16 +39,21 @@ export function DarDeBajaDialog({ producto, onClose, onConfirm }: DarDeBajaDialo
       description="Queda inactivo, pero no se borra: conserva su historial. Para venderlo va a hacer falta el código de un supervisor, y lo podés reactivar cuando quieras."
       icon={Ban}
       onClose={onClose}
-      onSubmit={darDeBaja}
+      onSubmit={enviar}
       footer={
         <>
           <Button onClick={onClose}>Cancelar</Button>
-          <Button type="submit" variant="danger-solid" icon={Ban}>
+          <Button type="submit" variant="danger-solid" icon={Ban} loading={guardando}>
             Dar de baja
           </Button>
         </>
       }
     >
+      {message && (
+        <Notice tone="danger" live>
+          {message}
+        </Notice>
+      )}
       {producto.stockActual !== 0 && (
         <Notice tone="info">
           <span>
@@ -59,23 +66,23 @@ export function DarDeBajaDialog({ producto, onClose, onConfirm }: DarDeBajaDialo
       )}
       <TextAreaField
         label="Motivo de la baja"
+        name="motivo"
         data-autofocus
         rows={3}
-        maxLength={500}
+        maxLength={LARGO_MAXIMO_MOTIVO}
         aria-required="true"
         placeholder="Ej.: el proveedor lo discontinuó."
         value={motivo}
-        onValueChange={setMotivo}
-        error={error}
-        message={
-          error
-            ? "Escribí el motivo de la baja."
-            : "Se muestra cuando alguien lo escanea para venderlo."
-        }
+        onValueChange={(valor) => {
+          markEdited("motivo");
+          setMotivo(valor);
+        }}
+        error={errores.motivo !== undefined}
+        message={errores.motivo ?? "Se muestra cuando alguien lo escanea para venderlo."}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
             event.preventDefault();
-            darDeBaja();
+            event.currentTarget.form?.requestSubmit();
           }
         }}
       />

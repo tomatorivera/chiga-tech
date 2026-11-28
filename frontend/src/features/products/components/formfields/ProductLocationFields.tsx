@@ -22,7 +22,13 @@ export function ProductLocationFields({
         Ubicación en el depósito <span className="font-normal text-muted">(opcional)</span>
       </legend>
       <div className="grid grid-cols-2 gap-3">
-        <FormSelect label="Sector" hideLabel value={sector} onValueChange={onSectorChange}>
+        <FormSelect
+          label="Sector"
+          name="sector"
+          hideLabel
+          value={sector}
+          onValueChange={onSectorChange}
+        >
           <option value="">Sin ubicación</option>
           {sectores.map((opcion) => (
             <option key={opcion} value={opcion}>
@@ -32,6 +38,7 @@ export function ProductLocationFields({
         </FormSelect>
         <FormSelect
           label="Estante"
+          name="estante"
           hideLabel
           value={estante}
           onValueChange={onEstanteChange}

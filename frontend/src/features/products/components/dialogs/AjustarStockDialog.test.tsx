@@ -1,23 +1,30 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { errorDeApi } from "../../../../shared/lib/http";
+import type { TipoMovimiento } from "../../models/MovimientoStockCrearDTO";
 import { productosDeEjemplo } from "../../services/productos.mock-data";
+import { productosService } from "../../services/productos.service";
 import { AjustarStockDialog } from "./AjustarStockDialog";
 
 const radeon = productosDeEjemplo[3];
 
 const abrir = () => {
   const onClose = vi.fn();
-  const onConfirm = vi.fn();
-  render(<AjustarStockDialog producto={radeon} onClose={onClose} onConfirm={onConfirm} />);
-  return { onClose, onConfirm };
+  const onRegistrado = vi.fn<(tipo: TipoMovimiento) => Promise<void>>().mockResolvedValue();
+  const registrar = vi.spyOn(productosService, "registrarMovimiento").mockResolvedValue(radeon);
+  render(<AjustarStockDialog producto={radeon} onClose={onClose} onRegistrado={onRegistrado} />);
+  return { onClose, onRegistrado, registrar };
 };
 
 const escribir = (campo: string | RegExp, valor: string) =>
   fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } });
 
 describe("AjustarStockDialog", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("abre con el nombre del producto y el foco en la cantidad", () => {
     abrir();
@@ -27,18 +34,18 @@ describe("AjustarStockDialog", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Cantidad"));
   });
 
-  it("no registra sin cantidad ni motivo y avisa qué falta", () => {
-    const { onConfirm } = abrir();
+  it("no registra sin cantidad ni motivo y avisa qué falta", async () => {
+    const { registrar } = abrir();
 
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
 
-    expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByText("Escribí un número entero mayor que cero.")).not.toBeNull();
+    expect(await screen.findByText("Escribí un número entero mayor que cero.")).not.toBeNull();
+    expect(registrar).not.toHaveBeenCalled();
     expect(screen.getByText("Escribí el motivo del movimiento.")).not.toBeNull();
   });
 
-  it("muestra cómo queda el stock y registra un ingreso con su proveedor", () => {
-    const { onConfirm } = abrir();
+  it("muestra cómo queda el stock y registra un ingreso con su proveedor", async () => {
+    const { registrar, onRegistrado } = abrir();
 
     expect(screen.getByRole("radio", { name: /Ingreso/ })).toHaveProperty("checked", true);
     escribir("Cantidad", "10");
@@ -49,7 +56,8 @@ describe("AjustarStockDialog", () => {
     expect(screen.getByText("Queda por encima del mínimo de 2 unidades.")).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
-    expect(onConfirm).toHaveBeenCalledWith({
+    await waitFor(() => expect(onRegistrado).toHaveBeenCalledWith("Ingreso"));
+    expect(registrar).toHaveBeenCalledWith(radeon.id, {
       tipo: "Ingreso",
       cantidad: 10,
       proveedorId: 1,
@@ -57,8 +65,8 @@ describe("AjustarStockDialog", () => {
     });
   });
 
-  it("en un ajuste resta, permite quedar en negativo y no pide proveedor", () => {
-    const { onConfirm } = abrir();
+  it("en un ajuste resta, permite quedar en negativo y no pide proveedor", async () => {
+    const { registrar, onRegistrado } = abrir();
 
     fireEvent.click(screen.getByRole("radio", { name: /Ajuste/ }));
     expect(screen.getByRole("radio", { name: /Ajuste/ })).toHaveProperty("checked", true);
@@ -72,7 +80,8 @@ describe("AjustarStockDialog", () => {
     ).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Registrar ajuste" }));
-    expect(onConfirm).toHaveBeenCalledWith({
+    await waitFor(() => expect(onRegistrado).toHaveBeenCalledWith("Ajuste"));
+    expect(registrar).toHaveBeenCalledWith(radeon.id, {
       tipo: "Ajuste",
       cantidad: -3,
       proveedorId: null,
@@ -80,8 +89,8 @@ describe("AjustarStockDialog", () => {
     });
   });
 
-  it("suma en un ajuste cuando se elige Sumar", () => {
-    const { onConfirm } = abrir();
+  it("suma en un ajuste cuando se elige Sumar", async () => {
+    const { registrar } = abrir();
 
     fireEvent.click(screen.getByRole("radio", { name: /Ajuste/ }));
     fireEvent.click(screen.getByRole("button", { name: "Sumar" }));
@@ -89,7 +98,39 @@ describe("AjustarStockDialog", () => {
     escribir("Motivo", "Apareció una caja");
     fireEvent.click(screen.getByRole("button", { name: "Registrar ajuste" }));
 
-    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ cantidad: 4 }));
+    await waitFor(() =>
+      expect(registrar).toHaveBeenCalledWith(radeon.id, expect.objectContaining({ cantidad: 4 })),
+    );
+  });
+
+  it("registra con Ctrl+Enter desde el motivo", async () => {
+    const { registrar } = abrir();
+    const motivo = screen.getByLabelText("Motivo");
+
+    escribir("Cantidad", "2");
+    fireEvent.change(motivo, { target: { value: "Remito 7" } });
+    fireEvent.keyDown(motivo, { key: "Enter", ctrlKey: true });
+
+    await waitFor(() => expect(registrar).toHaveBeenCalled());
+  });
+
+  it("muestra en cada campo el error del servicio y no se cierra", async () => {
+    const { registrar, onRegistrado } = abrir();
+    registrar.mockRejectedValue(
+      errorDeApi(400, {
+        errors: { proveedorId: ["El proveedor no existe."], cantidad: ["Cantidad inválida."] },
+      }),
+    );
+
+    escribir("Cantidad", "2");
+    escribir(/Proveedor/, "1");
+    escribir("Motivo", "Remito 7");
+    fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
+
+    expect(await screen.findByText("El proveedor no existe.")).not.toBeNull();
+    expect(screen.getByText("Cantidad inválida.")).not.toBeNull();
+    expect(screen.getByLabelText("Cantidad").getAttribute("aria-invalid")).toBe("true");
+    expect(onRegistrado).not.toHaveBeenCalled();
   });
 
   it("se cierra con Cancelar y con Escape", () => {

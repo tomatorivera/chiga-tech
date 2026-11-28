@@ -1,21 +1,27 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { errorDeApi } from "../../../../shared/lib/http";
 import type { ProductoDTO } from "../../models/ProductoDTO";
 import { productosDeEjemplo } from "../../services/productos.mock-data";
+import { productosService } from "../../services/productos.service";
 import { DarDeBajaDialog } from "./DarDeBajaDialog";
 
 const radeon = productosDeEjemplo[3];
 
 const abrir = (producto: ProductoDTO = radeon) => {
   const onClose = vi.fn();
-  const onConfirm = vi.fn();
-  render(<DarDeBajaDialog producto={producto} onClose={onClose} onConfirm={onConfirm} />);
-  return { onClose, onConfirm };
+  const onDadoDeBaja = vi.fn<() => Promise<void>>().mockResolvedValue();
+  const baja = vi.spyOn(productosService, "darDeBaja").mockResolvedValue(producto);
+  render(<DarDeBajaDialog producto={producto} onClose={onClose} onDadoDeBaja={onDadoDeBaja} />);
+  return { onClose, onDadoDeBaja, baja };
 };
 
 describe("DarDeBajaDialog", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("se presenta como diálogo de alerta que nombra el producto y deja el foco en el motivo", () => {
     abrir();
@@ -40,17 +46,17 @@ describe("DarDeBajaDialog", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
-  it("pide el motivo antes de dar de baja", () => {
-    const { onConfirm } = abrir();
+  it("pide el motivo antes de dar de baja", async () => {
+    const { baja } = abrir();
 
     fireEvent.click(screen.getByRole("button", { name: "Dar de baja" }));
 
-    expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByText("Escribí el motivo de la baja.")).not.toBeNull();
+    expect(await screen.findByText("Escribí el motivo de la baja.")).not.toBeNull();
+    expect(baja).not.toHaveBeenCalled();
   });
 
-  it("confirma con el motivo y lo cuenta mientras se escribe", () => {
-    const { onConfirm } = abrir();
+  it("confirma con el motivo y lo cuenta mientras se escribe", async () => {
+    const { baja, onDadoDeBaja } = abrir();
 
     fireEvent.change(screen.getByLabelText("Motivo de la baja"), {
       target: { value: " Lo reemplazó el G305. " },
@@ -58,26 +64,40 @@ describe("DarDeBajaDialog", () => {
     expect(screen.getByText("23/500")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Dar de baja" }));
 
-    expect(onConfirm).toHaveBeenCalledWith("Lo reemplazó el G305.");
+    await waitFor(() => expect(onDadoDeBaja).toHaveBeenCalled());
+    expect(baja).toHaveBeenCalledWith(radeon.id, "Lo reemplazó el G305.");
   });
 
-  it("confirma con Ctrl+Enter desde el motivo", () => {
-    const { onConfirm } = abrir();
+  it("confirma con Ctrl+Enter desde el motivo", async () => {
+    const { baja } = abrir();
     const motivo = screen.getByLabelText("Motivo de la baja");
 
     fireEvent.change(motivo, { target: { value: "Discontinuado" } });
     fireEvent.keyDown(motivo, { key: "Enter", ctrlKey: true });
 
-    expect(onConfirm).toHaveBeenCalledWith("Discontinuado");
+    await waitFor(() => expect(baja).toHaveBeenCalledWith(radeon.id, "Discontinuado"));
+  });
+
+  it("muestra en el motivo el error del servicio y no se cierra", async () => {
+    const { baja, onDadoDeBaja } = abrir();
+    baja.mockRejectedValue(errorDeApi(400, { errors: { motivo: ["El motivo es obligatorio."] } }));
+
+    fireEvent.change(screen.getByLabelText("Motivo de la baja"), {
+      target: { value: "Discontinuado" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Dar de baja" }));
+
+    expect(await screen.findByText("El motivo es obligatorio.")).not.toBeNull();
+    expect(onDadoDeBaja).not.toHaveBeenCalled();
   });
 
   it("se cierra con Cancelar y con Escape sin confirmar", () => {
-    const { onClose, onConfirm } = abrir();
+    const { onClose, baja } = abrir();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
 
     expect(onClose).toHaveBeenCalledTimes(2);
-    expect(onConfirm).not.toHaveBeenCalled();
+    expect(baja).not.toHaveBeenCalled();
   });
 });

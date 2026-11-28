@@ -3,6 +3,8 @@ import { Ban, Pencil, RotateCcw, Save, TriangleAlert } from "lucide-react";
 import { Button } from "../../../shared/components/Button";
 import { DetailPanel } from "../../../shared/components/DetailPanel";
 import type { DetailPanelState } from "../../../shared/hooks/useDetailPanel";
+import { editarProductoAction } from "../actions/guardar-producto.action";
+import { useAccionProducto } from "../hooks/useAccionProducto";
 import type { EdicionProducto } from "../hooks/useEdicionProducto";
 import type { ProductoDTO } from "../models/ProductoDTO";
 import { ProductDetail } from "./ProductDetail";
@@ -15,7 +17,7 @@ interface ProductDetailPanelProps {
   edicion: EdicionProducto;
   onEditar: () => void;
   onCancelarEdicion: () => void;
-  onGuardar: () => void;
+  onGuardado: (producto: ProductoDTO) => Promise<void>;
   onAjustarStock: (producto: ProductoDTO) => void;
   onDarDeBaja: (producto: ProductoDTO) => void;
   onReactivar: (producto: ProductoDTO) => void;
@@ -26,13 +28,20 @@ export function ProductDetailPanel({
   edicion,
   onEditar,
   onCancelarEdicion,
-  onGuardar,
+  onGuardado,
   onAjustarStock,
   onDarDeBaja,
   onReactivar,
 }: ProductDetailPanelProps) {
   const producto = panel.shown;
   const { editando, descartando } = edicion;
+  const guardado = useAccionProducto(
+    (prev, formData) =>
+      producto
+        ? editarProductoAction(producto.id, edicion.categorias, prev, formData)
+        : Promise.resolve(prev),
+    onGuardado,
+  );
   const editarRef = useRef<HTMLButtonElement>(null);
   const guardarRef = useRef<HTMLButtonElement>(null);
   const seguirRef = useRef<HTMLButtonElement>(null);
@@ -93,6 +102,7 @@ export function ProductDetailPanel({
               form={EDITAR_PRODUCTO_FORM_ID}
               variant="primary"
               icon={Save}
+              loading={guardado.guardando}
             >
               Guardar cambios
             </Button>
@@ -127,7 +137,7 @@ export function ProductDetailPanel({
     >
       {producto &&
         (editando ? (
-          <ProductEditForm edicion={edicion} onSubmit={onGuardar} />
+          <ProductEditForm edicion={edicion} estado={guardado.estado} onSubmit={guardado.enviar} />
         ) : (
           <ProductDetail producto={producto} onAjustarStock={() => onAjustarStock(producto)} />
         ))}
