@@ -6,6 +6,8 @@ import type { FormularioMovimiento } from "../types/productos.types";
 type EstadoStock = "normal" | "bajo" | "sinStock" | "negativo";
 type StockProducto = Pick<ProductoDTO, "estado" | "stockActual" | "stockMinimo">;
 
+export const LARGO_MAXIMO_MOTIVO = 500;
+
 const unidades = (cantidad: number) => plural(cantidad, "unidad", "unidades");
 
 export function tieneStockBajo({ estado, stockActual, stockMinimo }: StockProducto): boolean {
@@ -69,6 +71,11 @@ export function describirAlerta(
   return { titulo: "Stock bajo", texto: `${quedan} y ${minimo}` };
 }
 
+export function motivoValido(motivo: string): boolean {
+  const texto = motivo.trim();
+  return texto !== "" && texto.length <= LARGO_MAXIMO_MOTIVO;
+}
+
 export function validarMovimiento(form: FormularioMovimiento): {
   valido: { cantidad: boolean; motivo: boolean };
   delta: number;
@@ -77,7 +84,7 @@ export function validarMovimiento(form: FormularioMovimiento): {
   const ingreso = form.tipo === "Ingreso";
   const texto = form.cantidad.trim();
   const cantidad = /^\d+$/.test(texto) ? Number(texto) : 0;
-  const valido = { cantidad: cantidad > 0, motivo: form.motivo.trim() !== "" };
+  const valido = { cantidad: cantidad > 0, motivo: motivoValido(form.motivo) };
   const delta = ingreso || form.sentido === "Sumar" ? cantidad : -cantidad;
 
   const movimiento =

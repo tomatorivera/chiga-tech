@@ -140,6 +140,16 @@ describe("validarFormularioProducto", () => {
     });
     expect(datos).toBeNull();
   });
+
+  it("acepta un nombre de hasta 150 caracteres", () => {
+    const validar = (nombre: string) =>
+      validarFormularioProducto({ ...completo, nombre }, ["7791234500134"], categoriasDeEjemplo)
+        .valido.nombre;
+
+    expect(validar("a".repeat(150))).toBe(true);
+    expect(validar("a".repeat(151))).toBe(false);
+    expect(validar("   ")).toBe(false);
+  });
 });
 
 describe("formularioDe", () => {

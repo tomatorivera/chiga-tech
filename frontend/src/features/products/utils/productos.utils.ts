@@ -129,12 +129,13 @@ export function validarFormularioProducto(
 
   const costo = parsearMonto(form.costo);
   const precio = parsearMonto(form.precio);
+  const nombre = form.nombre.trim();
   const minimo = form.minimo.trim();
   const categoria = categorias.find(({ nombre }) => nombre === form.categoria);
 
   const valido = {
     codigos: codigosFinales.length > 0 && !pendienteInvalido,
-    nombre: form.nombre.trim() !== "",
+    nombre: nombre !== "" && nombre.length <= 150,
     categoria: categoria !== undefined,
     costo: costo !== null,
     precio: precio !== null,
@@ -147,7 +148,7 @@ export function validarFormularioProducto(
   return {
     valido,
     datos: {
-      nombre: form.nombre.trim(),
+      nombre,
       categoriaId: categoria.id,
       codigosBarras: codigosFinales,
       costoUnitario: costo,
