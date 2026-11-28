@@ -559,6 +559,21 @@ describe("ProductsPage con diálogos", () => {
     expect(within(panel).queryByRole("note")).toBeNull();
   });
 
+  it("mantiene plegada una categoría tras registrar un ajuste de stock", async () => {
+    const panel = await abrirPanel("AMD Ryzen 5 7600");
+    const almacenamiento = screen.getByRole("button", { name: /^Almacenamiento/ });
+    fireEvent.click(almacenamiento);
+    expect(almacenamiento.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Ajustar stock" }));
+    const dialogo = screen.getByRole("dialog", { name: "Ajustar stock" });
+    fireEvent.change(within(dialogo).getByLabelText("Cantidad"), { target: { value: "5" } });
+    fireEvent.change(within(dialogo).getByLabelText("Motivo"), { target: { value: "Remito 12" } });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Registrar ingreso" }));
+
+    expect(almacenamiento.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("da de baja un producto con su motivo y lo marca inactivo", async () => {
     const panel = await abrirPanel("AMD Ryzen 5 7600");
     fireEvent.click(within(panel).getByRole("button", { name: "Dar de baja" }));

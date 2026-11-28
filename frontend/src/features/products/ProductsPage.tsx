@@ -33,7 +33,7 @@ export const ProductsPage = () => {
 
   const { busqueda, setBusqueda, cargando, primeraCarga, error, ...resultado } =
     useBusquedaProductos();
-  const cambios = useCambiosProductos(resultado.productos, resultado.catalogo, busqueda);
+  const cambios = useCambiosProductos(resultado.productos, resultado.catalogo, resultado.termino);
   const { productos, catalogo } = cambios;
   const [filtros, setFiltros] = useState(filtrosIniciales);
   const [dialogo, setDialogo] = useState<DialogoProducto | null>(null);
@@ -124,6 +124,7 @@ export const ProductsPage = () => {
               <ProductResults
                 primeraCarga={primeraCarga}
                 cargando={cargando}
+                respuesta={resultado.productos}
                 productos={productos}
                 visibles={productosVisibles}
                 busqueda={busqueda.trim()}

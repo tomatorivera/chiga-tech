@@ -8,6 +8,7 @@ import { ProductsTable } from "./ProductsTable";
 interface ProductResultsProps {
   primeraCarga: boolean;
   cargando: boolean;
+  respuesta: ProductoDTO[];
   productos: ProductoDTO[];
   visibles: ProductoDTO[];
   busqueda: string;
@@ -20,6 +21,7 @@ interface ProductResultsProps {
 export function ProductResults({
   primeraCarga,
   cargando,
+  respuesta,
   productos,
   visibles,
   busqueda,
@@ -39,6 +41,7 @@ export function ProductResults({
         }`}
       >
         <ProductsTable
+          respuesta={respuesta}
           productos={productos}
           visibles={visibles}
           filtrando={busqueda !== "" || filtros.estado !== "Todos"}

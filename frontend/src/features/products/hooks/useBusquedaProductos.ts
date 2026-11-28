@@ -48,6 +48,7 @@ export function useBusquedaProductos() {
   return {
     busqueda,
     setBusqueda,
+    termino: respuesta?.termino ?? "",
     productos: respuesta?.productos ?? sinProductos,
     catalogo,
     cargando,

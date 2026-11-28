@@ -5,6 +5,7 @@ import { CategoryGroup } from "./CategoryGroup";
 import { FamilySection } from "./FamilySection";
 
 interface ProductsTableProps {
+  respuesta: ProductoDTO[];
   productos: ProductoDTO[];
   visibles: ProductoDTO[];
   filtrando: boolean;
@@ -13,23 +14,24 @@ interface ProductsTableProps {
 }
 
 export function ProductsTable({
+  respuesta,
   productos,
   visibles,
   filtrando,
   seleccionadoId,
   onSelect,
 }: ProductsTableProps) {
-  // Lo que el usuario plegó o desplegó a mano vale hasta que llegan otros resultados.
+  // Lo que el usuario plegó o desplegó a mano vale hasta que el servidor devuelve otros resultados.
   const [manuales, setManuales] = useState<{
-    productos: ProductoDTO[];
+    respuesta: ProductoDTO[];
     abiertas: Record<string, boolean>;
-  }>({ productos, abiertas: {} });
+  }>({ respuesta, abiertas: {} });
 
-  const abiertas = manuales.productos === productos ? manuales.abiertas : {};
+  const abiertas = manuales.respuesta === respuesta ? manuales.abiertas : {};
   const completas = new Map(agruparPorFamilia(productos).map((grupo) => [grupo.nombre, grupo]));
 
   const alternar = (clave: string, abierta: boolean) =>
-    setManuales({ productos, abiertas: { ...abiertas, [clave]: abierta } });
+    setManuales({ respuesta, abiertas: { ...abiertas, [clave]: abierta } });
 
   return agruparPorFamilia(visibles).map((familia, indiceFamilia) => {
     const tituloId = `familia-${indiceFamilia}`;
