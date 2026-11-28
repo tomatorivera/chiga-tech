@@ -816,18 +816,47 @@ describe("ProductsPage con la edición de un producto", () => {
     );
   });
 
-  it("cambiar la búsqueda con cambios sin guardar pregunta antes de cerrar el panel", async () => {
+  it("cambiar la búsqueda con cambios sin guardar pregunta y deja ver lo tipeado", async () => {
     const panel = await editar();
     escribir(panel, "Nombre", "Ryzen nuevo");
+    const busqueda = screen.getByRole<HTMLInputElement>("searchbox", { name: "Buscar producto" });
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar producto" }), {
-      target: { value: "r" },
-    });
+    fireEvent.change(busqueda, { target: { value: "r" } });
+    fireEvent.change(busqueda, { target: { value: "ry" } });
 
     expect(preguntaDescartar()).not.toBeNull();
-    expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Buscar producto" }).value).toBe(
-      "",
+    expect(busqueda.value).toBe("ry");
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Seguir editando" }));
+    expect(busqueda.value).toBe("");
+    expect(within(panel).getByLabelText<HTMLInputElement>("Nombre").value).toBe("Ryzen nuevo");
+  });
+
+  it("con cambios, descartar desde la búsqueda aplica lo tipeado y cierra el panel", async () => {
+    const panel = await editar();
+    escribir(panel, "Nombre", "Ryzen nuevo");
+    const busqueda = screen.getByRole<HTMLInputElement>("searchbox", { name: "Buscar producto" });
+
+    fireEvent.change(busqueda, { target: { value: "ry" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Descartar" }));
+
+    expect(busqueda.value).toBe("ry");
+    await waitFor(() =>
+      expect(screen.queryByRole("complementary", { name: "AMD Ryzen 5 7600" })).toBeNull(),
     );
+  });
+
+  it("la búsqueda tipeada no queda a la vista si la pregunta la dispara otra salida", async () => {
+    const panel = await editar();
+    escribir(panel, "Nombre", "Ryzen nuevo");
+    const busqueda = screen.getByRole<HTMLInputElement>("searchbox", { name: "Buscar producto" });
+    fireEvent.change(busqueda, { target: { value: "ry" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Seguir editando" }));
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Cancelar" }));
+
+    expect(preguntaDescartar()).not.toBeNull();
+    expect(busqueda.value).toBe("");
   });
 
   it("con cambios, un filtro que saca al producto de la lista pregunta antes de cerrar el panel", async () => {

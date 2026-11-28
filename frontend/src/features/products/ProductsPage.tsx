@@ -41,28 +41,35 @@ export const ProductsPage = () => {
   const aviso = useToast();
 
   const productosVisibles = filtrarProductos(productos, filtros);
+  const [busquedaPendiente, setBusquedaPendiente] = useState<string | null>(null);
   const panelAbierto = useProductPanel(productosVisibles, productos, busqueda, inputRef);
   const edicion = useEdicionProducto(panelAbierto.open ? panelAbierto.shown : null, catalogo);
+  // Mientras se pregunta si descartar, el buscador muestra lo tipeado; «Seguir editando» lo revierte.
+  const salir = (accion: () => void, texto: string | null = null) => {
+    setBusquedaPendiente(texto);
+    edicion.salir(accion);
+  };
+  const busquedaVisible =
+    edicion.descartando && busquedaPendiente !== null ? busquedaPendiente : busqueda;
   const panelDetalle = {
     ...panelAbierto,
-    close: () =>
-      edicion.descartando ? edicion.seguirEditando() : edicion.salir(panelAbierto.close),
+    close: () => (edicion.descartando ? edicion.seguirEditando() : salir(panelAbierto.close)),
     toggle: (producto: ProductoDTO, abridor: HTMLElement) =>
-      edicion.salir(() => panelAbierto.toggle(producto, abridor)),
+      salir(() => panelAbierto.toggle(producto, abridor)),
   };
 
   const actualizarBusqueda = (valor: string) =>
-    edicion.salir(() => {
+    salir(() => {
       panelAbierto.reiniciar();
       setBusqueda(valor);
-    });
+    }, valor);
 
   const cambiarFiltros = (siguientes: FiltrosProductos) => {
     const sacaAlProducto =
       edicion.editando &&
       panelDetalle.shown !== null &&
       filtrarProductos([panelDetalle.shown], siguientes).length === 0;
-    if (sacaAlProducto) edicion.salir(() => setFiltros(siguientes));
+    if (sacaAlProducto) salir(() => setFiltros(siguientes));
     else setFiltros(siguientes);
   };
 
@@ -120,7 +127,7 @@ export const ProductsPage = () => {
               icon={Plus}
               onClick={(event) => {
                 const boton = event.currentTarget;
-                edicion.salir(() => {
+                salir(() => {
                   boton.focus();
                   abrirDialogo({ tipo: "alta" });
                 });
@@ -138,7 +145,7 @@ export const ProductsPage = () => {
 
           <ProductFilters
             inputRef={inputRef}
-            busqueda={busqueda}
+            busqueda={busquedaVisible}
             onBusquedaChange={actualizarBusqueda}
             filtros={filtros}
             onFiltrosChange={cambiarFiltros}
@@ -176,7 +183,7 @@ export const ProductsPage = () => {
               panel={panelDetalle}
               edicion={edicion}
               onEditar={edicion.empezar}
-              onCancelarEdicion={() => edicion.salir()}
+              onCancelarEdicion={() => salir(() => undefined)}
               onGuardar={guardarEdicion}
               onAjustarStock={(producto) => abrirDialogo({ tipo: "ajuste", producto })}
               onDarDeBaja={(producto) => abrirDialogo({ tipo: "baja", producto })}
