@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { CircleAlert, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleAlert, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { Tone } from "../types/components.types";
 
-type NoticeTone = Extract<Tone, "danger" | "warning">;
+type NoticeTone = Extract<Tone, "danger" | "warning"> | "info";
 
 interface NoticeProps {
   tone: NoticeTone;
@@ -15,11 +15,13 @@ interface NoticeProps {
 const defaultIcon: Record<NoticeTone, LucideIcon> = {
   danger: CircleAlert,
   warning: TriangleAlert,
+  info: Info,
 };
 
 const compactClassName: Record<NoticeTone, string> = {
   danger: "border border-danger-line bg-danger-surface text-danger-ink",
   warning: "bg-warning-surface text-warning-ink",
+  info: "bg-canvas text-ink-soft",
 };
 
 const detailedClassName: Record<NoticeTone, { box: string; icon: string }> = {
@@ -30,6 +32,10 @@ const detailedClassName: Record<NoticeTone, { box: string; icon: string }> = {
   warning: {
     box: "bg-warning-surface text-warning-ink",
     icon: "bg-warning-ink",
+  },
+  info: {
+    box: "bg-canvas text-ink-soft",
+    icon: "bg-ink-soft",
   },
 };
 

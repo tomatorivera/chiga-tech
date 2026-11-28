@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-solid";
 
 interface ButtonProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;
@@ -22,6 +22,7 @@ const variantClassName: Record<ButtonVariant, string> = {
   ghost: "px-3 text-ink-soft enabled:hover:bg-surface-sunken",
   danger:
     "border border-line bg-surface px-4 text-danger-ink enabled:hover:border-danger-line enabled:hover:bg-danger-surface",
+  "danger-solid": "bg-danger-ink px-[18px] font-bold text-white enabled:hover:bg-[#a52417]",
 };
 
 export function Button({

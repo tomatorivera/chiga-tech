@@ -39,6 +39,7 @@
      por ejemplo className="motion-safe:animate-enter".
      enter: aparece subiendo 6px. Tarjetas, chips, páginas.
      reveal: aparece bajando 3px. Mensajes de error o ayudas bajo un campo.
+     fade: aparece sin moverse. El fondo oscuro de un diálogo.
      swap: cambia el contenido de un panel (con key del ítem mostrado).
      row-in: fila de una tabla; las filas se escalonan con animation-delay (ver SelectableRow).
      results-in: bloque de resultados que se vuelve a mostrar al cambiar un filtro (con key).
@@ -46,10 +47,17 @@
   --animate-enter: enter 220ms var(--ease-out-quart) both;
   --animate-reveal: reveal 160ms var(--ease-out-quart) both;
 
+  --animate-fade: fade 160ms ease-out both;
   --animate-swap: swap 460ms var(--ease-spring);
   --animate-row-in: row-in 560ms var(--ease-spring) both;
   --animate-results-in: results-in 600ms var(--ease-spring);
   --animate-skeleton: skeleton 1.4s ease-in-out infinite;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
 
   @keyframes swap {
     from {
