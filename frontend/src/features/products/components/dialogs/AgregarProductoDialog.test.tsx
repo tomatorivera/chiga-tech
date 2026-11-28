@@ -1,17 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { productosDeEjemplo } from "../../services/productos.mock-data";
-import { agruparPorFamilia } from "../../utils/productos.utils";
+import { errorDeApi } from "../../../../shared/lib/http";
+import { categoriasDeEjemplo } from "../../services/productos.mock-data";
 import { AgregarProductoDialog } from "./AgregarProductoDialog";
 
 const abrir = () => {
   const onClose = vi.fn();
-  const onConfirm = vi.fn();
+  const onConfirm = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   render(
     <AgregarProductoDialog
-      familias={agruparPorFamilia(productosDeEjemplo)}
-      codigosExistentes={{ "7791234500011": "AMD Ryzen 5 7600" }}
+      categorias={categoriasDeEjemplo}
       onClose={onClose}
       onConfirm={onConfirm}
     />,
@@ -73,19 +72,18 @@ describe("AgregarProductoDialog", () => {
     }
   });
 
-  it("avisa al escribir un código que ya es de otro producto y no deja agregar", () => {
-    const { onConfirm } = abrir();
+  it("muestra en los códigos el error del servicio y sigue abierto", async () => {
+    const { onConfirm, onClose } = abrir();
+    onConfirm.mockRejectedValue(
+      errorDeApi(400, { errors: { codigosBarras: ["El código ya es de «AMD Ryzen 5 7600»."] } }),
+    );
 
     completar();
-    escribir("Códigos de barras", "7791234500011");
-
-    expect(
-      screen.getByText(
-        "Ese código ya es de «AMD Ryzen 5 7600». Escaneá otro o buscá ese producto en la lista.",
-      ),
-    ).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
-    expect(onConfirm).not.toHaveBeenCalled();
+
+    expect(await screen.findByText("El código ya es de «AMD Ryzen 5 7600».")).not.toBeNull();
+    expect(screen.getByLabelText("Códigos de barras").getAttribute("aria-invalid")).toBe("true");
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("avisa un código repetido en la lista y no lo suma", () => {
@@ -118,7 +116,7 @@ describe("AgregarProductoDialog", () => {
     expect(estante.disabled).toBe(false);
   });
 
-  it("agrega el producto con la familia de su categoría y su ubicación", () => {
+  it("agrega el producto con el id de su categoría y su ubicación", () => {
     const { onConfirm } = abrir();
 
     completar();
@@ -127,10 +125,9 @@ describe("AgregarProductoDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
 
     expect(onConfirm).toHaveBeenCalledWith({
-      codigos: ["7791234500134"],
       nombre: "Mouse Logitech G305",
-      familia: "Periféricos",
-      categoria: "Mouses",
+      categoriaId: 7,
+      codigosBarras: ["7791234500134"],
       costoUnitario: 38000,
       precioUnitario: 54000,
       stockMinimo: 3,
@@ -148,7 +145,7 @@ describe("AgregarProductoDialog", () => {
 
     expect(onConfirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        codigos: ["7791234500134", "7791234500135", "7791234500136"],
+        codigosBarras: ["7791234500134", "7791234500135", "7791234500136"],
       }),
     );
   });
@@ -161,7 +158,9 @@ describe("AgregarProductoDialog", () => {
     escribir("Códigos de barras", "7791234500140");
     fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
 
-    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ codigos: ["7791234500140"] }));
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ codigosBarras: ["7791234500140"] }),
+    );
   });
 
   it("sin datos cargados se cierra directo con Cancelar y con Escape", () => {

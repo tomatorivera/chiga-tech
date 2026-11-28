@@ -2,13 +2,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ProductoDTO } from "../models/ProductoDTO";
-import { productosDeEjemplo } from "../services/productos.mock-data";
+import { categoriasDeEjemplo, productosDeEjemplo } from "../services/productos.mock-data";
 import { useEdicionProducto } from "./useEdicionProducto";
 
 const [ryzen, , i5] = productosDeEjemplo;
 
 const abrir = (producto: ProductoDTO | null = ryzen) =>
-  renderHook(({ actual }) => useEdicionProducto(actual, productosDeEjemplo), {
+  renderHook(({ actual }) => useEdicionProducto(actual, categoriasDeEjemplo), {
     initialProps: { actual: producto },
   });
 
@@ -34,16 +34,6 @@ describe("useEdicionProducto", () => {
       sector: "A",
     });
     expect(result.current.hayCambios).toBe(false);
-  });
-
-  it("no cuenta los códigos del propio producto como duplicados, pero sí los de otro", () => {
-    const { result } = editar();
-
-    expect(result.current.codigosExistentes).not.toHaveProperty("7791234500011");
-    expect(result.current.codigosExistentes).toHaveProperty(
-      i5.codigosBarras[0],
-      "Intel Core i5-14400F",
-    );
   });
 
   it("sin cambios sale directo", () => {

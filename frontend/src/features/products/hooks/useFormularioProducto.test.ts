@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { productosDeEjemplo } from "../services/productos.mock-data";
-import { agruparPorFamilia, formularioDe, formularioVacio } from "../utils/productos.utils";
+import { errorDeApi } from "../../../shared/lib/http";
+import { categoriasDeEjemplo, productosDeEjemplo } from "../services/productos.mock-data";
+import { formularioDe, formularioVacio } from "../utils/productos.utils";
 import { useFormularioProducto } from "./useFormularioProducto";
 
 const [ryzen] = productosDeEjemplo;
-const familias = agruparPorFamilia(productosDeEjemplo);
 const deRyzen = { form: formularioDe(ryzen), codigos: ryzen.codigosBarras };
 const vacio = { form: formularioVacio, codigos: [] };
 
-const abrir = (inicial = deRyzen, codigosExistentes: Record<string, string> = {}) =>
-  renderHook(() => useFormularioProducto(inicial, codigosExistentes, familias));
+const abrir = (inicial = deRyzen) =>
+  renderHook(() => useFormularioProducto(inicial, categoriasDeEjemplo));
 
 describe("useFormularioProducto", () => {
   it("arranca con los datos iniciales y sin cambios", () => {
@@ -64,7 +64,7 @@ describe("useFormularioProducto", () => {
     expect(result.current.error("codigos")).toBe(true);
   });
 
-  it("devuelve los datos con la familia de la categoría cuando todo es válido", () => {
+  it("devuelve los datos con el id de la categoría cuando todo es válido", () => {
     const { result } = abrir();
     act(() => result.current.cambiar("categoria")("GPUs"));
     act(() => result.current.cambiar("precio")("330.000"));
@@ -75,25 +75,31 @@ describe("useFormularioProducto", () => {
     });
 
     expect(datos).toMatchObject({
-      codigos: ["7791234500011"],
-      familia: "Hardware",
-      categoria: "GPUs",
+      codigosBarras: ["7791234500011"],
+      categoriaId: 2,
       precioUnitario: 330000,
     });
     expect(result.current.error("nombre")).toBe(false);
   });
 
-  it("rechaza un código que ya es de otro producto", () => {
-    const { result } = abrir(deRyzen, { "7791234500013": "Intel Core i5-14400F" });
-    act(() => result.current.cambiar("codigo")("7791234500013"));
+  it("guarda el error de códigos del servicio hasta que cambian los códigos", () => {
+    const { result } = abrir();
 
-    let datos: unknown;
-    act(() => {
-      datos = result.current.intentar();
-    });
+    act(() =>
+      result.current.rechazar(errorDeApi(400, { errors: { codigosBarras: ["Ya es de otro."] } })),
+    );
+    expect(result.current.erroresApi).toEqual({ codigos: "Ya es de otro.", general: null });
 
-    expect(datos).toBeNull();
-    expect(result.current.error("codigos")).toBe(true);
+    act(() => result.current.cambiarCodigos([]));
+    expect(result.current.erroresApi).toEqual({ codigos: null, general: null });
+  });
+
+  it("muestra como error general uno del servicio que no es de los códigos", () => {
+    const { result } = abrir();
+
+    act(() => result.current.rechazar(errorDeApi(404, { detail: "No existe el producto." })));
+
+    expect(result.current.erroresApi).toEqual({ codigos: null, general: "No existe el producto." });
   });
 
   it("reiniciar vuelve a los datos iniciales y borra los errores", () => {

@@ -4,26 +4,25 @@ import { Button } from "../../../../shared/components/Button";
 import { Dialog } from "../../../../shared/components/Dialog";
 import { Notice } from "../../../../shared/components/Notice";
 import { useFormularioProducto } from "../../hooks/useFormularioProducto";
-import type { DatosNuevoProducto, GrupoFamiliaProductos } from "../../types/productos.types";
+import type { CategoriaDTO } from "../../models/CategoriaDTO";
+import type { ProductoGuardarDTO } from "../../models/ProductoGuardarDTO";
 import { formularioVacio } from "../../utils/productos.utils";
 import { ProductFormFields } from "../formfields/ProductFormFields";
 
 const inicial = { form: formularioVacio, codigos: [] };
 
 interface AgregarProductoDialogProps {
-  familias: GrupoFamiliaProductos[];
-  codigosExistentes: Record<string, string>;
+  categorias: CategoriaDTO[];
   onClose: () => void;
-  onConfirm: (datos: DatosNuevoProducto) => void;
+  onConfirm: (datos: ProductoGuardarDTO) => Promise<void>;
 }
 
 export function AgregarProductoDialog({
-  familias,
-  codigosExistentes,
+  categorias,
   onClose,
   onConfirm,
 }: AgregarProductoDialogProps) {
-  const formulario = useFormularioProducto(inicial, codigosExistentes, familias);
+  const formulario = useFormularioProducto(inicial, categorias);
   const [descartando, setDescartando] = useState(false);
   const seguirRef = useRef<HTMLButtonElement>(null);
 
@@ -34,7 +33,7 @@ export function AgregarProductoDialog({
   const agregar = () => {
     if (descartando) return;
     const datos = formulario.intentar();
-    if (datos) onConfirm(datos);
+    if (datos) onConfirm(datos).catch(formulario.rechazar);
   };
 
   const pedirCierre = () => {
@@ -81,8 +80,8 @@ export function AgregarProductoDialog({
       <ProductFormFields
         form={formulario.form}
         codigos={formulario.codigos}
-        familias={familias}
-        codigosExistentes={codigosExistentes}
+        categorias={categorias}
+        erroresApi={formulario.erroresApi}
         onChange={formulario.cambiar}
         onCodigosChange={formulario.cambiarCodigos}
         error={formulario.error}

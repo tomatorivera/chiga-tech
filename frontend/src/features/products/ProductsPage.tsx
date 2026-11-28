@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Plus } from "lucide-react";
 import { Button } from "../../shared/components/Button";
 import { Notice } from "../../shared/components/Notice";
@@ -6,22 +6,21 @@ import { PageHeader } from "../../shared/components/PageHeader";
 import { Toast } from "../../shared/components/Toast";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle";
 import { useToast } from "../../shared/hooks/useToast";
+import { getErrorMessage } from "../../shared/lib/http";
 import { ProductDetailPanel } from "./components/ProductDetailPanel";
 import { ProductDialog } from "./components/dialogs/ProductDialog";
 import { ProductFilters } from "./components/ProductFilters";
 import { ProductKpis } from "./components/ProductKpis";
 import { ProductResults } from "./components/ProductResults";
 import { useBusquedaProductos } from "./hooks/useBusquedaProductos";
-import { useCambiosProductos } from "./hooks/useCambiosProductos";
 import { useEdicionProducto } from "./hooks/useEdicionProducto";
 import { useProductPanel } from "./hooks/useProductPanel";
+import type { CategoriaDTO } from "./models/CategoriaDTO";
+import type { MovimientoStockCrearDTO } from "./models/MovimientoStockCrearDTO";
 import type { ProductoDTO } from "./models/ProductoDTO";
-import type {
-  DatosNuevoProducto,
-  DialogoProducto,
-  FiltrosProductos,
-  MovimientoStock,
-} from "./types/productos.types";
+import type { ProductoGuardarDTO } from "./models/ProductoGuardarDTO";
+import { productosService } from "./services/productos.service";
+import type { DialogoProducto, FiltrosProductos } from "./types/productos.types";
 import { filtrarProductos } from "./utils/productos.utils";
 
 const filtrosIniciales: FiltrosProductos = { familia: "", estado: "Todos" };
@@ -32,18 +31,33 @@ export const ProductsPage = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const abridorRef = useRef<HTMLElement | null>(null);
 
-  const { busqueda, setBusqueda, cargando, primeraCarga, error, ...resultado } =
-    useBusquedaProductos();
-  const cambios = useCambiosProductos(resultado.productos, resultado.catalogo, resultado.termino);
-  const { productos, catalogo } = cambios;
+  const {
+    busqueda,
+    setBusqueda,
+    termino,
+    cargando,
+    primeraCarga,
+    error,
+    productos,
+    catalogo,
+    recargar,
+  } = useBusquedaProductos();
+  const [categorias, setCategorias] = useState<CategoriaDTO[]>([]);
   const [filtros, setFiltros] = useState(filtrosIniciales);
   const [dialogo, setDialogo] = useState<DialogoProducto | null>(null);
   const aviso = useToast();
+  const mostrarAviso = aviso.show;
+
+  useEffect(() => {
+    productosService
+      .listarCategorias()
+      .then(setCategorias, (cause: unknown) => mostrarAviso(getErrorMessage(cause)));
+  }, [mostrarAviso]);
 
   const productosVisibles = filtrarProductos(productos, filtros);
   const [busquedaPendiente, setBusquedaPendiente] = useState<string | null>(null);
   const panelAbierto = useProductPanel(productosVisibles, productos, busqueda, inputRef);
-  const edicion = useEdicionProducto(panelAbierto.open ? panelAbierto.shown : null, catalogo);
+  const edicion = useEdicionProducto(panelAbierto.open ? panelAbierto.shown : null, categorias);
   // Mientras se pregunta si descartar, el buscador muestra lo tipeado; «Seguir editando» lo revierte.
   const salir = (accion: () => void, texto: string | null = null) => {
     setBusquedaPendiente(texto);
@@ -84,38 +98,58 @@ export const ProductsPage = () => {
   };
   const cerrarDialogo = () => setDialogo(null);
 
-  const guardarEdicion = () => {
+  const guardarEdicion = async () => {
     const datos = edicion.intentar();
     if (!datos || !panelDetalle.shown) return;
-    cambios.editar(panelDetalle.shown.id, datos);
+    try {
+      await productosService.actualizar(panelDetalle.shown.id, datos);
+    } catch (cause) {
+      edicion.rechazar(cause);
+      return;
+    }
+    await recargar();
     edicion.cancelar();
     aviso.show(`Se guardaron los cambios de «${datos.nombre}»`);
   };
 
-  const agregarProducto = (datos: DatosNuevoProducto) => {
-    const nuevo = cambios.agregar(datos);
+  const agregarProducto = async (datos: ProductoGuardarDTO) => {
+    const nuevo = await productosService.crear(datos);
     limpiarFiltros();
+    await recargar("");
     if (abridorRef.current) panelDetalle.toggle(nuevo, abridorRef.current);
     cerrarDialogo();
     aviso.show(`Se agregó «${nuevo.nombre}». Cargá su stock con «Ajustar stock».`);
   };
 
-  const registrarMovimiento = (producto: ProductoDTO, { tipo, delta }: MovimientoStock) => {
-    cambios.ajustarStock(producto.id, delta);
+  const cambiarProducto = async (cambio: Promise<ProductoDTO>, mensaje: string) => {
+    try {
+      await cambio;
+    } catch (cause) {
+      aviso.show(getErrorMessage(cause));
+      return;
+    }
+    await recargar();
     cerrarDialogo();
-    aviso.show(`${tipo === "Ingreso" ? "Ingreso" : "Ajuste"} registrado en «${producto.nombre}»`);
+    aviso.show(mensaje);
   };
 
-  const darDeBaja = (producto: ProductoDTO, motivo: string) => {
-    cambios.darDeBaja(producto.id, motivo);
-    cerrarDialogo();
-    aviso.show(`«${producto.nombre}» quedó inactivo`);
-  };
+  const registrarMovimiento = (producto: ProductoDTO, movimiento: MovimientoStockCrearDTO) =>
+    void cambiarProducto(
+      productosService.registrarMovimiento(producto.id, movimiento),
+      `${movimiento.tipo === "Ingreso" ? "Ingreso" : "Ajuste"} registrado en «${producto.nombre}»`,
+    );
 
-  const reactivar = (producto: ProductoDTO) => {
-    cambios.reactivar(producto.id);
-    aviso.show(`Se reactivó «${producto.nombre}»`);
-  };
+  const darDeBaja = (producto: ProductoDTO, motivo: string) =>
+    void cambiarProducto(
+      productosService.darDeBaja(producto.id, motivo),
+      `«${producto.nombre}» quedó inactivo`,
+    );
+
+  const reactivar = (producto: ProductoDTO) =>
+    void cambiarProducto(
+      productosService.reactivar(producto.id),
+      `Se reactivó «${producto.nombre}»`,
+    );
 
   return (
     <>
@@ -173,7 +207,7 @@ export const ProductsPage = () => {
               <ProductResults
                 primeraCarga={primeraCarga}
                 cargando={cargando}
-                respuesta={resultado.productos}
+                termino={termino}
                 productos={productos}
                 visibles={productosVisibles}
                 busqueda={busqueda.trim()}
@@ -189,7 +223,7 @@ export const ProductsPage = () => {
               edicion={edicion}
               onEditar={edicion.empezar}
               onCancelarEdicion={() => salir(() => undefined)}
-              onGuardar={guardarEdicion}
+              onGuardar={() => void guardarEdicion()}
               onAjustarStock={(producto) => abrirDialogo({ tipo: "ajuste", producto })}
               onDarDeBaja={(producto) => abrirDialogo({ tipo: "baja", producto })}
               onReactivar={reactivar}
@@ -200,7 +234,7 @@ export const ProductsPage = () => {
 
       <ProductDialog
         dialogo={dialogo}
-        catalogo={catalogo}
+        categorias={categorias}
         onClose={cerrarDialogo}
         onAgregar={agregarProducto}
         onAjustarStock={registrarMovimiento}

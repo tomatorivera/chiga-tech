@@ -15,7 +15,6 @@ function Campo({ inicial = [] }: { inicial?: string[] }) {
         onValueChange={setValor}
         codigos={codigos}
         onCodigosChange={setCodigos}
-        codigosExistentes={{ "7791234500011": "AMD Ryzen 5 7600" }}
       />
     </form>
   );
@@ -69,18 +68,5 @@ describe("CodeListField", () => {
     expect(campo.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(campo.value).toBe("7791234500134");
-  });
-
-  it("no suma un código que ya es de otro producto", () => {
-    render(<Campo />);
-
-    escribirYEnter("7791234500011");
-
-    expect(
-      screen.getByText(
-        "Ese código ya es de «AMD Ryzen 5 7600». Escaneá otro o buscá ese producto en la lista.",
-      ),
-    ).not.toBeNull();
-    expect(screen.queryByRole("list")).toBeNull();
   });
 });

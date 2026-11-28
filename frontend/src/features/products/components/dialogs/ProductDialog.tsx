@@ -1,26 +1,24 @@
+import type { CategoriaDTO } from "../../models/CategoriaDTO";
+import type { MovimientoStockCrearDTO } from "../../models/MovimientoStockCrearDTO";
 import type { ProductoDTO } from "../../models/ProductoDTO";
-import type {
-  DatosNuevoProducto,
-  DialogoProducto,
-  MovimientoStock,
-} from "../../types/productos.types";
-import { agruparPorFamilia, codigosExistentesDe } from "../../utils/productos.utils";
+import type { ProductoGuardarDTO } from "../../models/ProductoGuardarDTO";
+import type { DialogoProducto } from "../../types/productos.types";
 import { AgregarProductoDialog } from "./AgregarProductoDialog";
 import { AjustarStockDialog } from "./AjustarStockDialog";
 import { DarDeBajaDialog } from "./DarDeBajaDialog";
 
 interface ProductDialogProps {
   dialogo: DialogoProducto | null;
-  catalogo: ProductoDTO[];
+  categorias: CategoriaDTO[];
   onClose: () => void;
-  onAgregar: (datos: DatosNuevoProducto) => void;
-  onAjustarStock: (producto: ProductoDTO, movimiento: MovimientoStock) => void;
+  onAgregar: (datos: ProductoGuardarDTO) => Promise<void>;
+  onAjustarStock: (producto: ProductoDTO, movimiento: MovimientoStockCrearDTO) => void;
   onDarDeBaja: (producto: ProductoDTO, motivo: string) => void;
 }
 
 export function ProductDialog({
   dialogo,
-  catalogo,
+  categorias,
   onClose,
   onAgregar,
   onAjustarStock,
@@ -28,12 +26,7 @@ export function ProductDialog({
 }: ProductDialogProps) {
   if (dialogo?.tipo === "alta") {
     return (
-      <AgregarProductoDialog
-        familias={agruparPorFamilia(catalogo)}
-        codigosExistentes={codigosExistentesDe(catalogo)}
-        onClose={onClose}
-        onConfirm={onAgregar}
-      />
+      <AgregarProductoDialog categorias={categorias} onClose={onClose} onConfirm={onAgregar} />
     );
   }
   if (dialogo?.tipo === "ajuste") {

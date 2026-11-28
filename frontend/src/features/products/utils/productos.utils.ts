@@ -1,8 +1,9 @@
 import { validarCodigo } from "../../../shared/utils/codigos";
+import type { CategoriaDTO } from "../models/CategoriaDTO";
 import type { ProductoDTO, UbicacionDTO } from "../models/ProductoDTO";
+import type { ProductoGuardarDTO } from "../models/ProductoGuardarDTO";
 import type {
   CampoObligatorioProducto,
-  DatosNuevoProducto,
   FiltroProductos,
   FiltrosProductos,
   FormularioProducto,
@@ -56,6 +57,17 @@ export function agruparPorFamilia(productos: readonly ProductoDTO[]): GrupoFamil
   }));
 }
 
+export function agruparCategorias(categorias: readonly CategoriaDTO[]): [string, CategoriaDTO[]][] {
+  const familias = new Map<string, CategoriaDTO[]>();
+  const ordenadas = [...categorias].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }),
+  );
+  for (const categoria of ordenadas) {
+    familias.set(categoria.familia, [...(familias.get(categoria.familia) ?? []), categoria]);
+  }
+  return [...familias.entries()].sort(compararNombres);
+}
+
 export function coincideBusqueda(producto: ProductoDTO, busqueda: string): boolean {
   const texto = busqueda.trim().toLocaleLowerCase("es-AR");
   return (
@@ -105,55 +117,39 @@ export function formularioDe(producto: ProductoDTO): FormularioProducto {
   };
 }
 
-// Mapa código -> nombre de los productos que ya lo usan, sin contar al producto `excluirId`.
-export function codigosExistentesDe(
-  productos: readonly ProductoDTO[],
-  excluirId?: number,
-): Record<string, string> {
-  return Object.fromEntries(
-    productos
-      .filter((producto) => producto.id !== excluirId)
-      .flatMap((producto) => producto.codigosBarras.map((codigo) => [codigo, producto.nombre])),
-  );
-}
-
 export function validarFormularioProducto(
   form: FormularioProducto,
   codigos: string[],
-  codigosExistentes: Record<string, string>,
-  familias: GrupoFamiliaProductos[],
-): { valido: Record<CampoObligatorioProducto, boolean>; datos: DatosNuevoProducto | null } {
+  categorias: CategoriaDTO[],
+): { valido: Record<CampoObligatorioProducto, boolean>; datos: ProductoGuardarDTO | null } {
   // El código que quedó escrito sin Enter también cuenta, si es válido.
   const pendiente = form.codigo.trim();
-  const pendienteInvalido = pendiente ? validarCodigo(pendiente, codigos, codigosExistentes) : null;
+  const pendienteInvalido = pendiente ? validarCodigo(pendiente, codigos) : null;
   const codigosFinales = pendiente && !pendienteInvalido ? [...codigos, pendiente] : codigos;
 
   const costo = parsearMonto(form.costo);
   const precio = parsearMonto(form.precio);
   const minimo = form.minimo.trim();
-  const familia = familias.find(({ categorias }) =>
-    categorias.some(({ nombre }) => nombre === form.categoria),
-  );
+  const categoria = categorias.find(({ nombre }) => nombre === form.categoria);
 
   const valido = {
     codigos: codigosFinales.length > 0 && !pendienteInvalido,
     nombre: form.nombre.trim() !== "",
-    categoria: familia !== undefined,
+    categoria: categoria !== undefined,
     costo: costo !== null,
     precio: precio !== null,
     minimo: /^\d+$/.test(minimo),
   };
 
-  if (!Object.values(valido).every(Boolean) || !familia || costo === null || precio === null) {
+  if (!Object.values(valido).every(Boolean) || !categoria || costo === null || precio === null) {
     return { valido, datos: null };
   }
   return {
     valido,
     datos: {
-      codigos: codigosFinales,
       nombre: form.nombre.trim(),
-      familia: familia.nombre,
-      categoria: form.categoria,
+      categoriaId: categoria.id,
+      codigosBarras: codigosFinales,
       costoUnitario: costo,
       precioUnitario: precio,
       stockMinimo: Number(minimo),

@@ -2,9 +2,18 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { crearProductosMockService } from "./services/productos.mock";
 import { productosDeEjemplo } from "./services/productos.mock-data";
 import { productosService } from "./services/productos.service";
 import { ProductsPage } from "./ProductsPage";
+
+// Cada test usa el mock sin demora y con su propia copia de los productos.
+beforeEach(() => {
+  Object.assign(
+    productosService,
+    crearProductosMockService(structuredClone(productosDeEjemplo), () => Promise.resolve()),
+  );
+});
 
 const nombreProducto = "Ver detalles de AMD Ryzen 5 7600";
 const panelProducto = { name: "AMD Ryzen 5 7600" };
@@ -481,7 +490,6 @@ describe("ProductsPage sin resultados", () => {
 
 describe("ProductsPage con diálogos", () => {
   beforeEach(() => {
-    vi.spyOn(productosService, "buscar").mockResolvedValue(productosDeEjemplo);
     render(<ProductsPage />);
   });
 
@@ -512,10 +520,12 @@ describe("ProductsPage con diálogos", () => {
     escribir("Stock mínimo", "3");
     fireEvent.click(within(dialogo).getByRole("button", { name: "Agregar producto" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
-      screen.getByText("Se agregó «Mouse Logitech G305». Cargá su stock con «Ajustar stock»."),
+      await screen.findByText(
+        "Se agregó «Mouse Logitech G305». Cargá su stock con «Ajustar stock».",
+      ),
     ).not.toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     const panel = screen.getByRole("complementary", { name: "Mouse Logitech G305" });
     expect(within(panel).getByText("Stock mínimo: 3 unidades")).not.toBeNull();
     expect(within(panel).getByText("Tiene 2 códigos de barras")).not.toBeNull();
@@ -524,22 +534,26 @@ describe("ProductsPage con diálogos", () => {
     expect(screen.getByText("Total de productos").nextElementSibling?.textContent).toBe("16");
   });
 
-  it("no deja agregar un código que ya es de otro producto", async () => {
+  it("no agrega un código que ya es de otro producto y lo marca en el campo", async () => {
     await screen.findByRole("heading", { name: "Hardware" });
     fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
     const dialogo = screen.getByRole("dialog", { name: "Agregar producto" });
 
-    fireEvent.change(within(dialogo).getByLabelText("Códigos de barras"), {
-      target: { value: "7791234500011" },
-    });
-    fireEvent.keyDown(within(dialogo).getByLabelText("Códigos de barras"), { key: "Enter" });
+    const escribir = (campo: string, valor: string) =>
+      fireEvent.change(within(dialogo).getByLabelText(campo), { target: { value: valor } });
+    escribir("Códigos de barras", "7791234500011");
+    escribir("Nombre", "Otro Ryzen");
+    escribir("Categoría", "CPUs");
+    escribir("Costo unitario", "1");
+    escribir("Precio sin IVA", "2");
+    escribir("Stock mínimo", "0");
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Agregar producto" }));
 
     expect(
-      within(dialogo).getByText(
-        "Ese código ya es de «AMD Ryzen 5 7600». Escaneá otro o buscá ese producto en la lista.",
-      ),
+      await within(dialogo).findByText("El código 7791234500011 ya es de «AMD Ryzen 5 7600»."),
     ).not.toBeNull();
-    expect(within(dialogo).queryByRole("list")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Agregar producto" })).toBe(dialogo);
+    expect(screen.queryByText(/Se agregó/)).toBeNull();
   });
 
   it("registra un ingreso y actualiza el stock del panel", async () => {
@@ -551,8 +565,8 @@ describe("ProductsPage con diálogos", () => {
     fireEvent.change(within(dialogo).getByLabelText("Motivo"), { target: { value: "Remito 12" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Registrar ingreso" }));
 
+    expect(await screen.findByText("Ingreso registrado en «AMD Radeon RX 7600»")).not.toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("Ingreso registrado en «AMD Radeon RX 7600»")).not.toBeNull();
     expect(within(panel).getByText("6 unidades")).not.toBeNull();
     expect(within(panel).queryByRole("note")).toBeNull();
   });
@@ -569,6 +583,7 @@ describe("ProductsPage con diálogos", () => {
     fireEvent.change(within(dialogo).getByLabelText("Motivo"), { target: { value: "Remito 12" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Registrar ingreso" }));
 
+    await screen.findByText("Ingreso registrado en «AMD Ryzen 5 7600»");
     expect(almacenamiento.getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -582,8 +597,8 @@ describe("ProductsPage con diálogos", () => {
     });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Dar de baja" }));
 
+    expect(await screen.findByText("«AMD Ryzen 5 7600» quedó inactivo")).not.toBeNull();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.getByText("«AMD Ryzen 5 7600» quedó inactivo")).not.toBeNull();
     expect(within(panel).getByText("Motivo de baja: Lo reemplazó el 7700.")).not.toBeNull();
     expect(within(panel).getByRole("button", { name: "Reactivar" })).not.toBeNull();
   });
@@ -592,11 +607,15 @@ describe("ProductsPage con diálogos", () => {
     const panel = await abrirPanel("Intel Core i3-12100F");
     fireEvent.click(within(panel).getByRole("button", { name: "Reactivar" }));
 
+    expect(await screen.findByText("Se reactivó «Intel Core i3-12100F»")).not.toBeNull();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.getByText("Se reactivó «Intel Core i3-12100F»")).not.toBeNull();
     expect(within(panel).queryByText(/Motivo de baja/)).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Reactivar" })).toBeNull();
-    expect(document.activeElement).toBe(within(panel).getByRole("button", { name: "Dar de baja" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(panel).getByRole("button", { name: "Dar de baja" }),
+      ),
+    );
     expect(screen.getByText("14 activos")).not.toBeNull();
   });
 
@@ -613,7 +632,6 @@ describe("ProductsPage con diálogos", () => {
 
 describe("ProductsPage con la edición de un producto", () => {
   beforeEach(() => {
-    vi.spyOn(productosService, "buscar").mockResolvedValue(productosDeEjemplo);
     render(<ProductsPage />);
   });
 
@@ -675,8 +693,10 @@ describe("ProductsPage con la edición de un producto", () => {
     escribir(panel, "Precio sin IVA", "335.000");
     fireEvent.click(within(panel).getByRole("button", { name: "Guardar cambios" }));
 
+    expect(
+      await screen.findByText("Se guardaron los cambios de «AMD Ryzen 5 7600X»"),
+    ).not.toBeNull();
     expect(within(panel).queryByRole("form")).toBeNull();
-    expect(screen.getByText("Se guardaron los cambios de «AMD Ryzen 5 7600X»")).not.toBeNull();
     expect(within(panel).getByRole("heading", { name: "AMD Ryzen 5 7600X" })).not.toBeNull();
     expect(within(panel).getByText("$ 335.000")).not.toBeNull();
     expect(
@@ -695,7 +715,7 @@ describe("ProductsPage con la edición de un producto", () => {
     escribir(panel, "Categoría", "GPUs");
     fireEvent.click(within(panel).getByRole("button", { name: "Guardar cambios" }));
 
-    expect(within(panel).getByText("Hardware / GPUs")).not.toBeNull();
+    expect(await within(panel).findByText("Hardware / GPUs")).not.toBeNull();
   });
 
   it("marca los campos inválidos y no guarda", async () => {
@@ -718,20 +738,20 @@ describe("ProductsPage con la edición de un producto", () => {
     const codigos = within(panel).getByLabelText("Códigos de barras");
 
     fireEvent.change(codigos, { target: { value: "7791234500013" } });
-    expect(
-      within(panel).getByText(
-        "Ese código ya es de «Intel Core i5-14400F». Escaneá otro o buscá ese producto en la lista.",
-      ),
-    ).not.toBeNull();
+    fireEvent.keyDown(codigos, { key: "Enter" });
     fireEvent.click(within(panel).getByRole("button", { name: "Guardar cambios" }));
+    expect(
+      await within(panel).findByText("El código 7791234500013 ya es de «Intel Core i5-14400F»."),
+    ).not.toBeNull();
     expect(within(panel).getByRole("form")).not.toBeNull();
+    expect(screen.queryByText(/Se guardaron los cambios/)).toBeNull();
 
-    fireEvent.change(codigos, { target: { value: "" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Quitar código 7791234500013" }));
     fireEvent.click(within(panel).getByRole("button", { name: "Quitar código 7791234500011" }));
     fireEvent.change(codigos, { target: { value: "7791234500011" } });
     fireEvent.keyDown(codigos, { key: "Enter" });
 
-    expect(within(panel).queryByText(/Ese código ya es de/)).toBeNull();
+    expect(within(panel).queryByText(/ya es de/)).toBeNull();
     expect(within(panel).getByRole("list", { name: "Códigos cargados" })).not.toBeNull();
   });
 
@@ -743,8 +763,8 @@ describe("ProductsPage con la edición de un producto", () => {
     expect(within(panel).getByText(/por debajo del costo/)).not.toBeNull();
 
     fireEvent.click(within(panel).getByRole("button", { name: "Guardar cambios" }));
+    expect(await within(panel).findByText("$ 200.000")).not.toBeNull();
     expect(within(panel).queryByRole("form")).toBeNull();
-    expect(within(panel).getByText("$ 200.000")).not.toBeNull();
   });
 
   it("sin cambios, Cancelar, otra fila, Escape y la X salen sin preguntar", async () => {

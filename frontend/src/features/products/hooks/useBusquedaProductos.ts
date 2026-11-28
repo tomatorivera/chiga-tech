@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import { getErrorMessage } from "../../../shared/lib/http";
 import type { ProductoDTO } from "../models/ProductoDTO";
@@ -10,6 +10,12 @@ interface Respuesta {
   error: string | null;
 }
 
+interface Pedido {
+  termino: string;
+  controller: AbortController;
+  promesa: Promise<void>;
+}
+
 const sinProductos: ProductoDTO[] = [];
 
 export function useBusquedaProductos() {
@@ -17,31 +23,49 @@ export function useBusquedaProductos() {
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
   const [catalogo, setCatalogo] = useState<ProductoDTO[]>(sinProductos);
   const terminada = useDebouncedValue(busqueda, busqueda ? 250 : 0);
+  const ultimo = useRef<Pedido | null>(null);
+
+  // Cada pedido cancela al anterior; uno sin forzar se suma al que ya está en curso con el mismo término.
+  const cargar = useCallback((termino: string, forzar = false): Promise<void> => {
+    const anterior = ultimo.current;
+    if (!forzar && anterior?.termino === termino && !anterior.controller.signal.aborted) {
+      return anterior.promesa;
+    }
+    anterior?.controller.abort();
+
+    const controller = new AbortController();
+    const promesa = productosService.buscar(termino, controller.signal).then(
+      (productos) => {
+        if (controller.signal.aborted) return;
+        setRespuesta({ termino, productos, error: null });
+        if (!termino.trim()) setCatalogo(productos);
+      },
+      (cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setRespuesta((actual) => ({
+          termino,
+          productos: actual?.productos ?? sinProductos,
+          error: getErrorMessage(cause),
+        }));
+      },
+    );
+    ultimo.current = { termino, controller, promesa };
+    return promesa;
+  }, []);
 
   useEffect(() => {
-    let vigente = true;
+    void cargar(terminada);
+  }, [terminada, cargar]);
 
-    void productosService
-      .buscar(terminada)
-      .then((productos) => {
-        if (!vigente) return;
-        setRespuesta({ termino: terminada, productos, error: null });
-        if (!terminada.trim()) setCatalogo(productos);
-      })
-      .catch((cause: unknown) => {
-        if (vigente) {
-          setRespuesta((anterior) => ({
-            termino: terminada,
-            productos: anterior?.productos ?? sinProductos,
-            error: getErrorMessage(cause),
-          }));
-        }
-      });
+  useEffect(() => () => ultimo.current?.controller.abort(), []);
 
-    return () => {
-      vigente = false;
-    };
-  }, [terminada]);
+  // Vuelve a pedir el último término, o el indicado, y también el catálogo si hay una búsqueda.
+  const recargar = (termino = ultimo.current?.termino ?? terminada): Promise<void> => {
+    const catalogoAparte = termino.trim()
+      ? productosService.buscar().then(setCatalogo, () => undefined)
+      : undefined;
+    return Promise.all([cargar(termino, true), catalogoAparte]).then(() => undefined);
+  };
 
   const cargando = respuesta?.termino !== terminada;
 
@@ -54,5 +78,6 @@ export function useBusquedaProductos() {
     cargando,
     primeraCarga: respuesta === null,
     error: cargando ? null : (respuesta?.error ?? null),
+    recargar,
   };
 }

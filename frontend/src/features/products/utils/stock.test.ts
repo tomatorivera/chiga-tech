@@ -70,25 +70,25 @@ describe("validarMovimiento", () => {
     tipo: "Ingreso" as const,
     sentido: "Restar" as const,
     cantidad: " 5 ",
-    proveedor: "Mayorista Centro",
+    proveedor: "1",
     motivo: " remito 0001 ",
   };
 
   it("un ingreso suma y guarda el proveedor", () => {
     expect(validarMovimiento(ingreso).movimiento).toEqual({
       tipo: "Ingreso",
-      delta: 5,
+      cantidad: 5,
+      proveedorId: 1,
       motivo: "remito 0001",
-      proveedor: "Mayorista Centro",
     });
   });
 
   it("un ajuste resta según el sentido y no guarda proveedor", () => {
     expect(validarMovimiento({ ...ingreso, tipo: "Ajuste" }).movimiento).toEqual({
       tipo: "Ajuste",
-      delta: -5,
+      cantidad: -5,
+      proveedorId: null,
       motivo: "remito 0001",
-      proveedor: null,
     });
     expect(validarMovimiento({ ...ingreso, tipo: "Ajuste", sentido: "Sumar" }).delta).toBe(5);
   });

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { ClipboardCheck, PackagePlus } from "lucide-react";
 import { OptionCard } from "../../../../shared/components/form/OptionCard";
-import type { TipoMovimiento } from "../../types/productos.types";
+import type { TipoMovimiento } from "../../models/MovimientoStockCrearDTO";
 
 interface TipoMovimientoFieldProps {
   tipo: TipoMovimiento;

@@ -12,7 +12,6 @@ interface CodeListFieldProps extends Omit<
   onValueChange: (value: string) => void;
   codigos: string[];
   onCodigosChange: (codigos: string[]) => void;
-  codigosExistentes: Record<string, string>;
   error?: boolean;
   message?: ReactNode;
 }
@@ -22,13 +21,12 @@ export function CodeListField({
   onValueChange,
   codigos,
   onCodigosChange,
-  codigosExistentes,
   error = false,
   message,
   ...textFieldProps
 }: CodeListFieldProps) {
   const pendiente = value.trim();
-  const problema = pendiente ? validarCodigo(pendiente, codigos, codigosExistentes) : null;
+  const problema = pendiente ? validarCodigo(pendiente, codigos) : null;
 
   const sumar = () => {
     if (!pendiente || problema) return;

@@ -1,4 +1,5 @@
-import type { ProductoDTO, UbicacionDTO } from "../models/ProductoDTO";
+import type { TipoMovimiento } from "../models/MovimientoStockCrearDTO";
+import type { ProductoDTO } from "../models/ProductoDTO";
 
 export type FiltroProductos = "Todos" | "Stock bajo" | "Inactivos";
 
@@ -24,8 +25,6 @@ export type DialogoProducto =
   | { tipo: "ajuste"; producto: ProductoDTO }
   | { tipo: "baja"; producto: ProductoDTO };
 
-export type TipoMovimiento = "Ingreso" | "Ajuste";
-
 export type SentidoAjuste = "Sumar" | "Restar";
 
 export interface FormularioMovimiento {
@@ -34,13 +33,6 @@ export interface FormularioMovimiento {
   cantidad: string;
   proveedor: string;
   motivo: string;
-}
-
-export interface MovimientoStock {
-  tipo: TipoMovimiento;
-  delta: number;
-  motivo: string;
-  proveedor: string | null;
 }
 
 export interface FormularioProducto {
@@ -56,14 +48,3 @@ export interface FormularioProducto {
 
 export type CampoObligatorioProducto =
   "codigos" | "nombre" | "categoria" | "costo" | "precio" | "minimo";
-
-export interface DatosNuevoProducto {
-  codigos: string[];
-  nombre: string;
-  familia: string;
-  categoria: string;
-  costoUnitario: number;
-  precioUnitario: number;
-  stockMinimo: number;
-  ubicacion: UbicacionDTO | null;
-}

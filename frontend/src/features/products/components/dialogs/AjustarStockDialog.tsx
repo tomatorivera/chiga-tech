@@ -7,12 +7,9 @@ import { SegmentedControl } from "../../../../shared/components/form/SegmentedCo
 import { TextAreaField } from "../../../../shared/components/form/TextAreaField";
 import { TextField } from "../../../../shared/components/form/TextField";
 import type { SegmentedOption } from "../../../../shared/types/components.types";
+import type { MovimientoStockCrearDTO } from "../../models/MovimientoStockCrearDTO";
 import type { ProductoDTO } from "../../models/ProductoDTO";
-import type {
-  FormularioMovimiento,
-  MovimientoStock,
-  SentidoAjuste,
-} from "../../types/productos.types";
+import type { FormularioMovimiento, SentidoAjuste } from "../../types/productos.types";
 import { validarMovimiento } from "../../utils/stock.utils";
 import { StockPreview } from "../StockPreview";
 import { TipoMovimientoField } from "../formfields/TipoMovimientoField";
@@ -22,7 +19,10 @@ const sentidos: SegmentedOption<SentidoAjuste>[] = [
   { value: "Restar", label: "Restar" },
 ];
 
-const proveedores = ["Mayorista Centro", "Distribuidora Norte"];
+const proveedores = [
+  { id: 1, nombre: "Mayorista Centro" },
+  { id: 2, nombre: "Distribuidora Norte" },
+];
 
 const inicial: FormularioMovimiento = {
   tipo: "Ingreso",
@@ -40,7 +40,7 @@ function describirCantidad({ tipo, sentido }: FormularioMovimiento): string {
 interface AjustarStockDialogProps {
   producto: ProductoDTO;
   onClose: () => void;
-  onConfirm: (movimiento: MovimientoStock) => void;
+  onConfirm: (movimiento: MovimientoStockCrearDTO) => void;
 }
 
 export function AjustarStockDialog({ producto, onClose, onConfirm }: AjustarStockDialogProps) {
@@ -111,8 +111,10 @@ export function AjustarStockDialog({ producto, onClose, onConfirm }: AjustarStoc
             onValueChange={cambiar("proveedor")}
           >
             <option value="">Sin proveedor</option>
-            {proveedores.map((nombre) => (
-              <option key={nombre}>{nombre}</option>
+            {proveedores.map(({ id, nombre }) => (
+              <option key={id} value={id}>
+                {nombre}
+              </option>
             ))}
           </FormSelect>
         )}

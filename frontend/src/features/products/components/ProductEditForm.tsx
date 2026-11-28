@@ -31,8 +31,8 @@ export function ProductEditForm({ edicion, onSubmit }: ProductEditFormProps) {
       <ProductFormFields
         form={edicion.form}
         codigos={edicion.codigos}
-        familias={edicion.familias}
-        codigosExistentes={edicion.codigosExistentes}
+        categorias={edicion.categorias}
+        erroresApi={edicion.erroresApi}
         onChange={edicion.cambiar}
         onCodigosChange={edicion.cambiarCodigos}
         error={edicion.error}

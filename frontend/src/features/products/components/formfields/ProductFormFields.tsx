@@ -1,19 +1,19 @@
+import { Notice } from "../../../../shared/components/Notice";
 import { CodeListField } from "../../../../shared/components/form/CodeListField";
 import { FormSelect } from "../../../../shared/components/form/FormSelect";
 import { TextField } from "../../../../shared/components/form/TextField";
-import type {
-  CampoObligatorioProducto,
-  FormularioProducto,
-  GrupoFamiliaProductos,
-} from "../../types/productos.types";
+import type { ErroresApiProducto } from "../../hooks/useFormularioProducto";
+import type { CategoriaDTO } from "../../models/CategoriaDTO";
+import type { CampoObligatorioProducto, FormularioProducto } from "../../types/productos.types";
+import { agruparCategorias } from "../../utils/productos.utils";
 import { ProductLocationFields } from "./ProductLocationFields";
 import { ProductPriceFields } from "./ProductPriceFields";
 
 interface ProductFormFieldsProps {
   form: FormularioProducto;
   codigos: string[];
-  familias: GrupoFamiliaProductos[];
-  codigosExistentes: Record<string, string>;
+  categorias: CategoriaDTO[];
+  erroresApi: ErroresApiProducto;
   onChange: (campo: keyof FormularioProducto) => (valor: string) => void;
   onCodigosChange: (codigos: string[]) => void;
   error: (campo: CampoObligatorioProducto) => boolean;
@@ -22,14 +22,21 @@ interface ProductFormFieldsProps {
 export function ProductFormFields({
   form,
   codigos,
-  familias,
-  codigosExistentes,
+  categorias,
+  erroresApi,
   onChange,
   onCodigosChange,
   error,
 }: ProductFormFieldsProps) {
+  const errorCodigos = error("codigos") || erroresApi.codigos !== null;
+
   return (
     <>
+      {erroresApi.general && (
+        <Notice tone="danger" live>
+          {erroresApi.general}
+        </Notice>
+      )}
       <CodeListField
         label="Códigos de barras"
         data-autofocus
@@ -40,12 +47,12 @@ export function ProductFormFields({
         onValueChange={onChange("codigo")}
         codigos={codigos}
         onCodigosChange={onCodigosChange}
-        codigosExistentes={codigosExistentes}
-        error={error("codigos")}
+        error={errorCodigos}
         message={
-          error("codigos")
+          erroresApi.codigos ??
+          (error("codigos")
             ? "Escaneá o escribí al menos un código de barras."
-            : "Con el lector, escaneá cada código. Enter lo suma a la lista."
+            : "Con el lector, escaneá cada código. Enter lo suma a la lista.")
         }
       />
       <TextField
@@ -67,10 +74,10 @@ export function ProductFormFields({
         message={error("categoria") ? "Elegí la categoría." : undefined}
       >
         <option value="">Elegí una categoría</option>
-        {familias.map(({ nombre, categorias }) => (
-          <optgroup key={nombre} label={nombre}>
-            {categorias.map((categoria) => (
-              <option key={categoria.nombre}>{categoria.nombre}</option>
+        {agruparCategorias(categorias).map(([familia, delaFamilia]) => (
+          <optgroup key={familia} label={familia}>
+            {delaFamilia.map((categoria) => (
+              <option key={categoria.id}>{categoria.nombre}</option>
             ))}
           </optgroup>
         ))}

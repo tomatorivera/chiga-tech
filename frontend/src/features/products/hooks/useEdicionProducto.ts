@@ -1,11 +1,7 @@
 import { useState } from "react";
+import type { CategoriaDTO } from "../models/CategoriaDTO";
 import type { ProductoDTO } from "../models/ProductoDTO";
-import {
-  agruparPorFamilia,
-  codigosExistentesDe,
-  formularioDe,
-  formularioVacio,
-} from "../utils/productos.utils";
+import { formularioDe, formularioVacio } from "../utils/productos.utils";
 import { useFormularioProducto } from "./useFormularioProducto";
 
 interface Sesion {
@@ -17,18 +13,15 @@ export type EdicionProducto = ReturnType<typeof useEdicionProducto>;
 
 // Edición del producto abierto en el panel. La sesión vale solo para ese producto: si el panel pasa
 // a otro, `editando` es false. `salir` pide confirmación únicamente si hay cambios sin guardar.
-export function useEdicionProducto(producto: ProductoDTO | null, catalogo: ProductoDTO[]) {
+export function useEdicionProducto(producto: ProductoDTO | null, categorias: CategoriaDTO[]) {
   const [estado, setEstado] = useState<Sesion | null>(null);
   const sesion = producto && estado?.id === producto.id ? estado : null;
 
-  const familias = sesion ? agruparPorFamilia(catalogo) : [];
-  const codigosExistentes = sesion ? codigosExistentesDe(catalogo, sesion.id) : {};
   const formulario = useFormularioProducto(
     producto
       ? { form: formularioDe(producto), codigos: producto.codigosBarras }
       : { form: formularioVacio, codigos: [] },
-    codigosExistentes,
-    familias,
+    categorias,
   );
   const hayCambios = sesion !== null && formulario.hayCambios;
 
@@ -45,8 +38,7 @@ export function useEdicionProducto(producto: ProductoDTO | null, catalogo: Produ
 
   return {
     ...formulario,
-    familias,
-    codigosExistentes,
+    categorias,
     editando: sesion !== null,
     hayCambios,
     descartando: sesion?.salidaPendiente != null,

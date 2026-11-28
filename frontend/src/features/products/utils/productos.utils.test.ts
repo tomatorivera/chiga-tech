@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { productosDeEjemplo } from "../services/productos.mock-data";
+import { categoriasDeEjemplo, productosDeEjemplo } from "../services/productos.mock-data";
 import {
+  agruparCategorias,
   agruparPorFamilia,
-  codigosExistentesDe,
   filtrarProductos,
   formatearUbicacion,
   formularioDe,
@@ -82,7 +82,6 @@ describe("parsearMonto", () => {
 });
 
 describe("validarFormularioProducto", () => {
-  const familias = agruparPorFamilia(productosDeEjemplo);
   const completo = {
     codigo: "",
     nombre: " Mouse Logitech G305 ",
@@ -94,14 +93,13 @@ describe("validarFormularioProducto", () => {
     estante: "1",
   };
 
-  it("arma los datos con la familia de la categoría y sin ubicación si no hay sector", () => {
-    const { datos } = validarFormularioProducto(completo, ["7791234500134"], {}, familias);
+  it("arma los datos con el id de la categoría y sin ubicación si no hay sector", () => {
+    const { datos } = validarFormularioProducto(completo, ["7791234500134"], categoriasDeEjemplo);
 
     expect(datos).toEqual({
-      codigos: ["7791234500134"],
       nombre: "Mouse Logitech G305",
-      familia: "Periféricos",
-      categoria: "Mouses",
+      categoriaId: 7,
+      codigosBarras: ["7791234500134"],
       costoUnitario: 38000,
       precioUnitario: 54000.5,
       stockMinimo: 3,
@@ -109,18 +107,17 @@ describe("validarFormularioProducto", () => {
     });
   });
 
-  it("suma el código escrito sin Enter y rechaza uno que ya es de otro producto", () => {
+  it("suma el código escrito sin Enter y rechaza uno que ya está en la lista", () => {
     const conPendiente = { ...completo, codigo: "7791234500135" };
 
-    expect(validarFormularioProducto(conPendiente, [], {}, familias).datos?.codigos).toEqual([
-      "7791234500135",
-    ]);
+    expect(
+      validarFormularioProducto(conPendiente, [], categoriasDeEjemplo).datos?.codigosBarras,
+    ).toEqual(["7791234500135"]);
 
     const { valido, datos } = validarFormularioProducto(
       conPendiente,
-      ["7791234500134"],
-      { "7791234500135": "AMD Ryzen 5 7600" },
-      familias,
+      ["7791234500135"],
+      categoriasDeEjemplo,
     );
     expect(valido.codigos).toBe(false);
     expect(datos).toBeNull();
@@ -130,8 +127,7 @@ describe("validarFormularioProducto", () => {
     const { valido, datos } = validarFormularioProducto(
       { ...completo, costo: "abc", precio: "", minimo: "1,5", categoria: "Inexistente" },
       ["7791234500134"],
-      {},
-      familias,
+      categoriasDeEjemplo,
     );
 
     expect(valido).toEqual({
@@ -191,13 +187,18 @@ describe("precioBajoCosto", () => {
   });
 });
 
-describe("codigosExistentesDe", () => {
-  it("mapea cada código al producto y deja afuera al producto excluido", () => {
-    const todos = codigosExistentesDe(productosDeEjemplo);
-    const sinRyzen = codigosExistentesDe(productosDeEjemplo, 1);
+describe("agruparCategorias", () => {
+  it("agrupa por familia, con familias y categorías en orden alfabético", () => {
+    const grupos = agruparCategorias(categoriasDeEjemplo);
 
-    expect(todos["7791234500011"]).toBe("AMD Ryzen 5 7600");
-    expect(sinRyzen["7791234500011"]).toBeUndefined();
-    expect(sinRyzen["7791234500013"]).toBe("Intel Core i5-14400F");
+    expect(grupos.map(([familia]) => familia)).toEqual(["Hardware", "Periféricos"]);
+    expect(grupos[0][1].map(({ nombre }) => nombre)).toEqual([
+      "Almacenamiento",
+      "CPUs",
+      "Fuentes",
+      "Gabinetes",
+      "GPUs",
+      "Memorias RAM",
+    ]);
   });
 });

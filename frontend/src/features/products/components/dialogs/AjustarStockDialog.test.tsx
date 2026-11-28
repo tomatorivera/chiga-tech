@@ -42,7 +42,7 @@ describe("AjustarStockDialog", () => {
 
     expect(screen.getByRole("radio", { name: /Ingreso/ })).toHaveProperty("checked", true);
     escribir("Cantidad", "10");
-    escribir(/Proveedor/, "Mayorista Centro");
+    escribir(/Proveedor/, "1");
     escribir("Motivo", "Remito 0001-00012345");
 
     expect(screen.getByText("11 unidades")).not.toBeNull();
@@ -51,9 +51,9 @@ describe("AjustarStockDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Registrar ingreso" }));
     expect(onConfirm).toHaveBeenCalledWith({
       tipo: "Ingreso",
-      delta: 10,
+      cantidad: 10,
+      proveedorId: 1,
       motivo: "Remito 0001-00012345",
-      proveedor: "Mayorista Centro",
     });
   });
 
@@ -74,9 +74,9 @@ describe("AjustarStockDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Registrar ajuste" }));
     expect(onConfirm).toHaveBeenCalledWith({
       tipo: "Ajuste",
-      delta: -3,
+      cantidad: -3,
+      proveedorId: null,
       motivo: "Conteo del depósito",
-      proveedor: null,
     });
   });
 
@@ -89,7 +89,7 @@ describe("AjustarStockDialog", () => {
     escribir("Motivo", "Apareció una caja");
     fireEvent.click(screen.getByRole("button", { name: "Registrar ajuste" }));
 
-    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ delta: 4 }));
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ cantidad: 4 }));
   });
 
   it("se cierra con Cancelar y con Escape", () => {
