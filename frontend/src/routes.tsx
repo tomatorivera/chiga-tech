@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { Login } from "./features/auth/Login";
 import { Homepage } from "./pages/Homepage";
@@ -7,9 +8,10 @@ import { sesionLoader } from "./features/auth/loaders/sesion.loader";
 import { MainLayout } from "./shared/layouts/MainLayout";
 import { Forbidden } from "./pages/Forbidden";
 import { RoleGuard } from "./features/auth/components/RoleGuard";
-import { ProductsPage } from "./features/products/ProductsPage";
-import { UsersPage } from "./features/users/UsersPage";
-import { AdminsPage } from "./features/admins/AdminsPage";
+
+const lazyPage =
+  <T extends string>(load: () => Promise<Record<T, ComponentType>>, name: T) =>
+  async () => ({ Component: (await load())[name] });
 
 export const router = createBrowserRouter([
   {
@@ -42,7 +44,7 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "/productos",
-                element: <ProductsPage />,
+                lazy: lazyPage(() => import("./features/products/ProductsPage"), "ProductsPage"),
               },
             ],
           },
@@ -51,7 +53,7 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "/usuarios",
-                element: <UsersPage />,
+                lazy: lazyPage(() => import("./features/users/UsersPage"), "UsersPage"),
               },
             ],
           },
@@ -60,7 +62,7 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "/administradores",
-                element: <AdminsPage />,
+                lazy: lazyPage(() => import("./features/admins/AdminsPage"), "AdminsPage"),
               },
             ],
           },
