@@ -2,11 +2,17 @@ export function plural(cantidad: number, singular: string, varios: string): stri
   return `${cantidad} ${cantidad === 1 ? singular : varios}`;
 }
 
-export function formatPrice(precio: number): string {
-  return new Intl.NumberFormat("es-AR", {
+const formatoMoneda = (minimumFractionDigits: number) =>
+  new Intl.NumberFormat("es-AR", {
     style: "currency",
     currency: "ARS",
-    minimumFractionDigits: Number.isInteger(precio) ? 0 : 2,
+    minimumFractionDigits,
     maximumFractionDigits: 2,
-  }).format(precio);
+  });
+
+const precioEntero = formatoMoneda(0);
+const precioConCentavos = formatoMoneda(2);
+
+export function formatPrice(precio: number): string {
+  return (Number.isInteger(precio) ? precioEntero : precioConCentavos).format(precio);
 }
