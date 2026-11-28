@@ -118,7 +118,13 @@ export const ProductsPage = () => {
             <Button
               variant="primary"
               icon={Plus}
-              onClick={() => edicion.salir(() => abrirDialogo({ tipo: "alta" }))}
+              onClick={(event) => {
+                const boton = event.currentTarget;
+                edicion.salir(() => {
+                  boton.focus();
+                  abrirDialogo({ tipo: "alta" });
+                });
+              }}
             >
               Agregar producto
             </Button>

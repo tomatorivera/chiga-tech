@@ -853,6 +853,23 @@ describe("ProductsPage con la edición de un producto", () => {
     );
   });
 
+  it("con cambios, «Agregar producto» pregunta y al cerrar el alta el foco vuelve al botón", async () => {
+    const panel = await editar();
+    escribir(panel, "Nombre", "Ryzen nuevo");
+    const agregar = screen.getByRole("button", { name: "Agregar producto" });
+
+    fireEvent.click(agregar);
+    expect(preguntaDescartar()).not.toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Agregar producto" })).toBeNull();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Descartar" }));
+    const dialogo = screen.getByRole("dialog", { name: "Agregar producto" });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(agregar);
+  });
+
   it("con cambios, un filtro que deja al producto en la lista no pregunta", async () => {
     const panel = await editar();
     escribir(panel, "Nombre", "Ryzen nuevo");

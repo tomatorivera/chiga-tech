@@ -41,7 +41,9 @@ export function ProductDetailPanel({
     antes.current = { editando, descartando };
     if (descartando) seguirRef.current?.focus();
     else if (editando && previo.descartando) guardarRef.current?.focus();
-    else if (!editando && previo.editando) editarRef.current?.focus();
+    else if (!editando && previo.editando && document.activeElement === document.body) {
+      editarRef.current?.focus();
+    }
   }, [editando, descartando]);
 
   const inactivo = producto?.estado === "Inactivo";
