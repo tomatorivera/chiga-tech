@@ -1,4 +1,5 @@
 import type { ProductoDTO } from "../models/ProductoDTO";
+import { coincideBusqueda } from "../utils/productos.utils";
 import { productosDeEjemplo } from "./productos.mock-data";
 
 export interface IProductosService {
@@ -11,15 +12,8 @@ export const productosMockService: IProductosService = {
   buscar: async (busqueda = ""): Promise<ProductoDTO[]> => {
     await esperarRespuesta();
 
-    const texto = busqueda.trim().toLocaleLowerCase("es-AR");
-
     return productosDeEjemplo
-      .filter(
-        (producto) =>
-          !texto ||
-          producto.nombre.toLocaleLowerCase("es-AR").includes(texto) ||
-          producto.codigosBarras.some((codigo) => codigo.toLocaleLowerCase("es-AR") === texto),
-      )
+      .filter((producto) => coincideBusqueda(producto, busqueda))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }))
       .slice(0, 20);
   },

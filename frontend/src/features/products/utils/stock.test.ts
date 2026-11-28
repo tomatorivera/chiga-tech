@@ -5,6 +5,7 @@ import {
   obtenerTextoStock,
   presentarStock,
   tieneStockBajo,
+  validarMovimiento,
 } from "./stock.utils";
 
 const activo = (stockActual: number, stockMinimo = 2) => ({
@@ -61,5 +62,43 @@ describe("textos de stock", () => {
   ])("explica la alerta con stock %i", (stock, texto) => {
     const producto = activo(stock);
     expect(describirAlerta(producto, presentarStock(producto).estado).texto).toBe(texto);
+  });
+});
+
+describe("validarMovimiento", () => {
+  const ingreso = {
+    tipo: "Ingreso" as const,
+    sentido: "Restar" as const,
+    cantidad: " 5 ",
+    proveedor: "Mayorista Centro",
+    motivo: " remito 0001 ",
+  };
+
+  it("un ingreso suma y guarda el proveedor", () => {
+    expect(validarMovimiento(ingreso).movimiento).toEqual({
+      tipo: "Ingreso",
+      delta: 5,
+      motivo: "remito 0001",
+      proveedor: "Mayorista Centro",
+    });
+  });
+
+  it("un ajuste resta según el sentido y no guarda proveedor", () => {
+    expect(validarMovimiento({ ...ingreso, tipo: "Ajuste" }).movimiento).toEqual({
+      tipo: "Ajuste",
+      delta: -5,
+      motivo: "remito 0001",
+      proveedor: null,
+    });
+    expect(validarMovimiento({ ...ingreso, tipo: "Ajuste", sentido: "Sumar" }).delta).toBe(5);
+  });
+
+  it("rechaza cantidades que no son enteros positivos y el motivo vacío", () => {
+    for (const cantidad of ["0", "1,5", "-2", "abc"]) {
+      expect(validarMovimiento({ ...ingreso, cantidad }).valido.cantidad).toBe(false);
+    }
+    const { valido, movimiento } = validarMovimiento({ ...ingreso, motivo: "  " });
+    expect(valido.motivo).toBe(false);
+    expect(movimiento).toBeNull();
   });
 });

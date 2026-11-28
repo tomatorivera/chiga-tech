@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { productosDeEjemplo } from "../services/productos.mock-data";
-import { agruparPorFamilia, filtrarProductos, formatearUbicacion } from "./productos.utils";
+import {
+  agruparPorFamilia,
+  filtrarProductos,
+  formatearUbicacion,
+  parsearMonto,
+  validarFormularioProducto,
+} from "./productos.utils";
 
 describe("filtrarProductos", () => {
   it("combina familia y estado, y no incluye productos inactivos en stock bajo", () => {
@@ -54,5 +60,85 @@ describe("formatearUbicacion", () => {
   it("une sector y estante, o devuelve null si no hay ubicación", () => {
     expect(formatearUbicacion({ sector: "A", estante: "3" })).toBe("A · 3");
     expect(formatearUbicacion(null)).toBeNull();
+  });
+});
+
+describe("parsearMonto", () => {
+  it("interpreta el formato local con puntos de miles y coma decimal", () => {
+    expect(parsearMonto("21.000")).toBe(21000);
+    expect(parsearMonto(" 21,5 ")).toBe(21.5);
+    expect(parsearMonto("0")).toBe(0);
+  });
+
+  it("rechaza lo vacío y lo que no es un número", () => {
+    expect(parsearMonto("")).toBeNull();
+    expect(parsearMonto("abc")).toBeNull();
+    expect(parsearMonto("-5")).toBeNull();
+    expect(parsearMonto("1e3")).toBeNull();
+  });
+});
+
+describe("validarFormularioProducto", () => {
+  const familias = agruparPorFamilia(productosDeEjemplo);
+  const completo = {
+    codigo: "",
+    nombre: " Mouse Logitech G305 ",
+    categoria: "Mouses",
+    costo: "38.000",
+    precio: "54.000,5",
+    minimo: "3",
+    sector: "",
+    estante: "1",
+  };
+
+  it("arma los datos con la familia de la categoría y sin ubicación si no hay sector", () => {
+    const { datos } = validarFormularioProducto(completo, ["7791234500134"], {}, familias);
+
+    expect(datos).toEqual({
+      codigos: ["7791234500134"],
+      nombre: "Mouse Logitech G305",
+      familia: "Periféricos",
+      categoria: "Mouses",
+      costoUnitario: 38000,
+      precioUnitario: 54000.5,
+      stockMinimo: 3,
+      ubicacion: null,
+    });
+  });
+
+  it("suma el código escrito sin Enter y rechaza uno que ya es de otro producto", () => {
+    const conPendiente = { ...completo, codigo: "7791234500135" };
+
+    expect(validarFormularioProducto(conPendiente, [], {}, familias).datos?.codigos).toEqual([
+      "7791234500135",
+    ]);
+
+    const { valido, datos } = validarFormularioProducto(
+      conPendiente,
+      ["7791234500134"],
+      { "7791234500135": "AMD Ryzen 5 7600" },
+      familias,
+    );
+    expect(valido.codigos).toBe(false);
+    expect(datos).toBeNull();
+  });
+
+  it("marca inválidos los montos mal escritos, el mínimo no entero y la categoría inexistente", () => {
+    const { valido, datos } = validarFormularioProducto(
+      { ...completo, costo: "abc", precio: "", minimo: "1,5", categoria: "Inexistente" },
+      ["7791234500134"],
+      {},
+      familias,
+    );
+
+    expect(valido).toEqual({
+      codigos: true,
+      nombre: true,
+      categoria: false,
+      costo: false,
+      precio: false,
+      minimo: false,
+    });
+    expect(datos).toBeNull();
   });
 });

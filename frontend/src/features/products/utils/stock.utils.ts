@@ -1,5 +1,6 @@
 import { plural } from "../../../shared/utils/format";
 import type { ProductoDTO } from "../models/ProductoDTO";
+import type { FormularioMovimiento, MovimientoStock } from "../types/productos.types";
 
 type EstadoStock = "normal" | "bajo" | "sinStock" | "negativo";
 type StockProducto = Pick<ProductoDTO, "estado" | "stockActual" | "stockMinimo">;
@@ -65,4 +66,27 @@ export function describirAlerta(
 
   const quedan = stockActual === 1 ? "Queda 1 unidad" : `Quedan ${unidades(stockActual)}`;
   return { titulo: "Stock bajo", texto: `${quedan} y ${minimo}` };
+}
+
+export function validarMovimiento(form: FormularioMovimiento): {
+  valido: { cantidad: boolean; motivo: boolean };
+  delta: number;
+  movimiento: MovimientoStock | null;
+} {
+  const ingreso = form.tipo === "Ingreso";
+  const texto = form.cantidad.trim();
+  const cantidad = /^\d+$/.test(texto) ? Number(texto) : 0;
+  const valido = { cantidad: cantidad > 0, motivo: form.motivo.trim() !== "" };
+  const delta = ingreso || form.sentido === "Sumar" ? cantidad : -cantidad;
+
+  const movimiento =
+    valido.cantidad && valido.motivo
+      ? {
+          tipo: form.tipo,
+          delta,
+          motivo: form.motivo.trim(),
+          proveedor: ingreso ? form.proveedor || null : null,
+        }
+      : null;
+  return { valido, delta, movimiento };
 }

@@ -1,7 +1,11 @@
+import { validarCodigo } from "../../../shared/utils/codigos";
 import type { ProductoDTO, UbicacionDTO } from "../models/ProductoDTO";
 import type {
+  CampoObligatorioProducto,
+  DatosNuevoProducto,
   FiltroProductos,
   FiltrosProductos,
+  FormularioProducto,
   GrupoFamiliaProductos,
 } from "../types/productos.types";
 import { tieneStockBajo } from "./stock.utils";
@@ -46,4 +50,69 @@ export function agruparPorFamilia(productos: readonly ProductoDTO[]): GrupoFamil
       cantidadStockBajo: lista.filter(tieneStockBajo).length,
     })),
   }));
+}
+
+export function coincideBusqueda(producto: ProductoDTO, busqueda: string): boolean {
+  const texto = busqueda.trim().toLocaleLowerCase("es-AR");
+  return (
+    !texto ||
+    producto.nombre.toLocaleLowerCase("es-AR").includes(texto) ||
+    producto.codigosBarras.some((codigo) => codigo.toLocaleLowerCase("es-AR") === texto)
+  );
+}
+
+export function parsearMonto(texto: string): number | null {
+  // Acepta el formato local: "21.000" son veintiún mil y "21,5" veintiuno con cincuenta.
+  const normalizado = texto.trim().replaceAll(".", "").replace(",", ".");
+  const [entero, decimales = "0", ...resto] = normalizado.split(".");
+  const esNumero = resto.length === 0 && /^\d+$/.test(entero) && /^\d+$/.test(decimales);
+
+  return esNumero ? Number(normalizado) : null;
+}
+
+export function validarFormularioProducto(
+  form: FormularioProducto,
+  codigos: string[],
+  codigosExistentes: Record<string, string>,
+  familias: GrupoFamiliaProductos[],
+): { valido: Record<CampoObligatorioProducto, boolean>; datos: DatosNuevoProducto | null } {
+  // El código que quedó escrito sin Enter también cuenta, si es válido.
+  const pendiente = form.codigo.trim();
+  const pendienteInvalido = pendiente ? validarCodigo(pendiente, codigos, codigosExistentes) : null;
+  const codigosFinales = pendiente && !pendienteInvalido ? [...codigos, pendiente] : codigos;
+
+  const costo = parsearMonto(form.costo);
+  const precio = parsearMonto(form.precio);
+  const minimo = form.minimo.trim();
+  const familia = familias.find(({ categorias }) =>
+    categorias.some(({ nombre }) => nombre === form.categoria),
+  );
+
+  const valido = {
+    codigos: codigosFinales.length > 0 && !pendienteInvalido,
+    nombre: form.nombre.trim() !== "",
+    categoria: familia !== undefined,
+    costo: costo !== null,
+    precio: precio !== null,
+    minimo: /^\d+$/.test(minimo),
+  };
+
+  if (!Object.values(valido).every(Boolean) || !familia || costo === null || precio === null) {
+    return { valido, datos: null };
+  }
+  return {
+    valido,
+    datos: {
+      codigos: codigosFinales,
+      nombre: form.nombre.trim(),
+      familia: familia.nombre,
+      categoria: form.categoria,
+      costoUnitario: costo,
+      precioUnitario: precio,
+      stockMinimo: Number(minimo),
+      ubicacion: form.sector
+        ? { sector: `Sector ${form.sector}`, estante: `Estante ${form.estante}` }
+        : null,
+    },
+  };
 }
