@@ -57,6 +57,15 @@ export const ProductsPage = () => {
       setBusqueda(valor);
     });
 
+  const cambiarFiltros = (siguientes: FiltrosProductos) => {
+    const sacaAlProducto =
+      edicion.editando &&
+      panelDetalle.shown !== null &&
+      filtrarProductos([panelDetalle.shown], siguientes).length === 0;
+    if (sacaAlProducto) edicion.salir(() => setFiltros(siguientes));
+    else setFiltros(siguientes);
+  };
+
   const limpiarFiltros = () => {
     actualizarBusqueda("");
     setFiltros(filtrosIniciales);
@@ -126,7 +135,7 @@ export const ProductsPage = () => {
             busqueda={busqueda}
             onBusquedaChange={actualizarBusqueda}
             filtros={filtros}
-            onFiltrosChange={setFiltros}
+            onFiltrosChange={cambiarFiltros}
             productos={productos}
             catalogo={catalogo}
             cargando={cargando}

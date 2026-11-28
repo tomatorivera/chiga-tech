@@ -829,4 +829,39 @@ describe("ProductsPage con la edición de un producto", () => {
       "",
     );
   });
+
+  it("con cambios, un filtro que saca al producto de la lista pregunta antes de cerrar el panel", async () => {
+    const panel = await editar();
+    escribir(panel, "Nombre", "Ryzen nuevo");
+    const stockBajo = screen.getByRole("button", { name: /^Stock bajo/ });
+
+    fireEvent.click(stockBajo);
+
+    expect(preguntaDescartar()).not.toBeNull();
+    expect(screen.getByRole("complementary", { name: "AMD Ryzen 5 7600" })).not.toBeNull();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Seguir editando" }));
+    expect(stockBajo.getAttribute("aria-pressed")).toBe("false");
+    expect(within(panel).getByLabelText<HTMLInputElement>("Nombre").value).toBe("Ryzen nuevo");
+
+    fireEvent.click(stockBajo);
+    fireEvent.click(within(panel).getByRole("button", { name: "Descartar" }));
+
+    expect(stockBajo.getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() =>
+      expect(screen.queryByRole("complementary", { name: "AMD Ryzen 5 7600" })).toBeNull(),
+    );
+  });
+
+  it("con cambios, un filtro que deja al producto en la lista no pregunta", async () => {
+    const panel = await editar();
+    escribir(panel, "Nombre", "Ryzen nuevo");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Familia" }), {
+      target: { value: "Hardware" },
+    });
+
+    expect(preguntaDescartar()).toBeNull();
+    expect(within(panel).getByLabelText<HTMLInputElement>("Nombre").value).toBe("Ryzen nuevo");
+  });
 });
