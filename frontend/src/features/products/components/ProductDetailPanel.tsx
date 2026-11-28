@@ -1,48 +1,50 @@
-import { Ban, Pencil, RotateCcw } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Ban, Pencil, RotateCcw, Save, TriangleAlert } from "lucide-react";
 import { Button } from "../../../shared/components/Button";
 import { DetailPanel } from "../../../shared/components/DetailPanel";
 import type { DetailPanelState } from "../../../shared/hooks/useDetailPanel";
+import type { EdicionProducto } from "../hooks/useEdicionProducto";
 import type { ProductoDTO } from "../models/ProductoDTO";
 import { ProductDetail } from "./ProductDetail";
+import { EDITAR_PRODUCTO_FORM_ID, ProductEditForm } from "./ProductEditForm";
 
 export const DETALLE_PRODUCTO_ID = "detalle-producto";
 
-interface AccionesProductoProps {
-  inactivo: boolean;
-  onDarDeBaja: () => void;
-}
-
-function AccionesProducto({ inactivo, onDarDeBaja }: AccionesProductoProps) {
-  return (
-    <>
-      {inactivo ? (
-        <Button icon={RotateCcw} disabled>
-          Reactivar
-        </Button>
-      ) : (
-        <Button variant="danger" icon={Ban} onClick={onDarDeBaja}>
-          Dar de baja
-        </Button>
-      )}
-      <Button variant="primary" icon={Pencil} disabled>
-        Editar producto
-      </Button>
-    </>
-  );
-}
-
 interface ProductDetailPanelProps {
   panel: DetailPanelState<ProductoDTO>;
+  edicion: EdicionProducto;
+  onEditar: () => void;
+  onCancelarEdicion: () => void;
+  onGuardar: () => void;
   onAjustarStock: (producto: ProductoDTO) => void;
   onDarDeBaja: (producto: ProductoDTO) => void;
 }
 
 export function ProductDetailPanel({
   panel,
+  edicion,
+  onEditar,
+  onCancelarEdicion,
+  onGuardar,
   onAjustarStock,
   onDarDeBaja,
 }: ProductDetailPanelProps) {
   const producto = panel.shown;
+  const { editando, descartando } = edicion;
+  const editarRef = useRef<HTMLButtonElement>(null);
+  const guardarRef = useRef<HTMLButtonElement>(null);
+  const seguirRef = useRef<HTMLButtonElement>(null);
+  const antes = useRef({ editando, descartando });
+
+  useEffect(() => {
+    const previo = antes.current;
+    antes.current = { editando, descartando };
+    if (descartando) seguirRef.current?.focus();
+    else if (editando && previo.descartando) guardarRef.current?.focus();
+    else if (!editando && previo.editando) editarRef.current?.focus();
+  }, [editando, descartando]);
+
+  const inactivo = producto?.estado === "Inactivo";
 
   return (
     <DetailPanel
@@ -51,15 +53,58 @@ export function ProductDetailPanel({
       title={producto?.nombre}
       context={producto && `${producto.familia} / ${producto.categoria}`}
       actions={
-        <AccionesProducto
-          inactivo={producto?.estado === "Inactivo"}
-          onDarDeBaja={() => producto && onDarDeBaja(producto)}
-        />
+        descartando ? (
+          <div role="alert" className="flex flex-col gap-3">
+            <p className="flex items-center gap-2 font-semibold text-warning-ink">
+              <TriangleAlert size={18} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
+              ¿Descartar los cambios?
+            </p>
+            <div className="flex gap-2 *:flex-1">
+              <Button ref={seguirRef} onClick={edicion.seguirEditando}>
+                Seguir editando
+              </Button>
+              <Button variant="danger" onClick={edicion.descartar}>
+                Descartar
+              </Button>
+            </div>
+          </div>
+        ) : editando ? (
+          <>
+            <Button onClick={onCancelarEdicion}>Cancelar</Button>
+            <Button
+              ref={guardarRef}
+              type="submit"
+              form={EDITAR_PRODUCTO_FORM_ID}
+              variant="primary"
+              icon={Save}
+            >
+              Guardar cambios
+            </Button>
+          </>
+        ) : (
+          <>
+            {inactivo ? (
+              <Button icon={RotateCcw} disabled>
+                Reactivar
+              </Button>
+            ) : (
+              <Button variant="danger" icon={Ban} onClick={() => producto && onDarDeBaja(producto)}>
+                Dar de baja
+              </Button>
+            )}
+            <Button ref={editarRef} variant="primary" icon={Pencil} onClick={onEditar}>
+              Editar producto
+            </Button>
+          </>
+        )
       }
     >
-      {producto && (
-        <ProductDetail producto={producto} onAjustarStock={() => onAjustarStock(producto)} />
-      )}
+      {producto &&
+        (editando ? (
+          <ProductEditForm edicion={edicion} onSubmit={onGuardar} />
+        ) : (
+          <ProductDetail producto={producto} onAjustarStock={() => onAjustarStock(producto)} />
+        ))}
     </DetailPanel>
   );
 }

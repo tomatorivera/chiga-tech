@@ -8,25 +8,31 @@ interface Cambio {
   motivoBaja: string | null;
 }
 
+type Edicion = Omit<DatosNuevoProducto, "codigos"> & { codigosBarras: string[] };
+
 const sinCambio: Cambio = { delta: 0, motivoBaja: null };
 
-// Mientras no haya backend, las altas, los ajustes y las bajas viven en memoria sobre lo que devuelve el servicio.
+// Mientras no haya backend, las altas, las ediciones, los ajustes y las bajas viven en memoria sobre lo que devuelve el servicio.
 export function useCambiosProductos(
   productos: ProductoDTO[],
   catalogo: ProductoDTO[],
   busqueda: string,
 ) {
   const [nuevos, setNuevos] = useState<ProductoDTO[]>([]);
+  const [ediciones, setEdiciones] = useState<Record<number, Edicion>>({});
   const [cambios, setCambios] = useState<Record<number, Cambio>>({});
 
   const aplicados = useMemo(() => {
     const aplicar = (lista: ProductoDTO[]) =>
       lista.map((producto) => {
+        const edicion = ediciones[producto.id];
         const cambio = cambios[producto.id];
-        if (!cambio) return producto;
+        if (!edicion && !cambio) return producto;
+        const editado = { ...producto, ...edicion };
+        if (!cambio) return editado;
         return {
-          ...producto,
-          stockActual: producto.stockActual + cambio.delta,
+          ...editado,
+          stockActual: editado.stockActual + cambio.delta,
           ...(cambio.motivoBaja !== null && {
             estado: "Inactivo" as const,
             motivoBaja: cambio.motivoBaja,
@@ -38,7 +44,7 @@ export function useCambiosProductos(
       productos: aplicar([...productos, ...nuevos.filter((n) => coincideBusqueda(n, busqueda))]),
       catalogo: aplicar([...catalogo, ...nuevos]),
     };
-  }, [productos, catalogo, nuevos, cambios, busqueda]);
+  }, [productos, catalogo, nuevos, ediciones, cambios, busqueda]);
 
   const cambiar = (id: number, cambio: Partial<Cambio>) =>
     setCambios((actuales) => ({
@@ -60,10 +66,13 @@ export function useCambiosProductos(
     return nuevo;
   };
 
+  const editar = (id: number, { codigos, ...datos }: DatosNuevoProducto) =>
+    setEdiciones((actuales) => ({ ...actuales, [id]: { ...datos, codigosBarras: codigos } }));
+
   const ajustarStock = (id: number, delta: number) =>
     cambiar(id, { delta: (cambios[id]?.delta ?? 0) + delta });
 
   const darDeBaja = (id: number, motivo: string) => cambiar(id, { motivoBaja: motivo });
 
-  return { ...aplicados, agregar, ajustarStock, darDeBaja };
+  return { ...aplicados, agregar, editar, ajustarStock, darDeBaja };
 }

@@ -13,6 +13,7 @@ import { ProductKpis } from "./components/ProductKpis";
 import { ProductResults } from "./components/ProductResults";
 import { useBusquedaProductos } from "./hooks/useBusquedaProductos";
 import { useCambiosProductos } from "./hooks/useCambiosProductos";
+import { useEdicionProducto } from "./hooks/useEdicionProducto";
 import { useProductPanel } from "./hooks/useProductPanel";
 import type { ProductoDTO } from "./models/ProductoDTO";
 import type {
@@ -40,12 +41,21 @@ export const ProductsPage = () => {
   const aviso = useToast();
 
   const productosVisibles = filtrarProductos(productos, filtros);
-  const panelDetalle = useProductPanel(productosVisibles, productos, busqueda, inputRef);
-
-  const actualizarBusqueda = (valor: string) => {
-    panelDetalle.reiniciar();
-    setBusqueda(valor);
+  const panelAbierto = useProductPanel(productosVisibles, productos, busqueda, inputRef);
+  const edicion = useEdicionProducto(panelAbierto.open ? panelAbierto.shown : null, catalogo);
+  const panelDetalle = {
+    ...panelAbierto,
+    close: () =>
+      edicion.descartando ? edicion.seguirEditando() : edicion.salir(panelAbierto.close),
+    toggle: (producto: ProductoDTO, abridor: HTMLElement) =>
+      edicion.salir(() => panelAbierto.toggle(producto, abridor)),
   };
+
+  const actualizarBusqueda = (valor: string) =>
+    edicion.salir(() => {
+      panelAbierto.reiniciar();
+      setBusqueda(valor);
+    });
 
   const limpiarFiltros = () => {
     actualizarBusqueda("");
@@ -57,6 +67,14 @@ export const ProductsPage = () => {
     setDialogo(siguiente);
   };
   const cerrarDialogo = () => setDialogo(null);
+
+  const guardarEdicion = () => {
+    const datos = edicion.intentar();
+    if (!datos || !panelDetalle.shown) return;
+    cambios.editar(panelDetalle.shown.id, datos);
+    edicion.cancelar();
+    aviso.show(`Se guardaron los cambios de «${datos.nombre}»`);
+  };
 
   const agregarProducto = (datos: DatosNuevoProducto) => {
     const nuevo = cambios.agregar(datos);
@@ -88,7 +106,11 @@ export const ProductsPage = () => {
             <Button icon={Download} disabled>
               Exportar
             </Button>
-            <Button variant="primary" icon={Plus} onClick={() => abrirDialogo({ tipo: "alta" })}>
+            <Button
+              variant="primary"
+              icon={Plus}
+              onClick={() => edicion.salir(() => abrirDialogo({ tipo: "alta" }))}
+            >
               Agregar producto
             </Button>
           </>
@@ -137,6 +159,10 @@ export const ProductsPage = () => {
 
             <ProductDetailPanel
               panel={panelDetalle}
+              edicion={edicion}
+              onEditar={edicion.empezar}
+              onCancelarEdicion={() => edicion.salir()}
+              onGuardar={guardarEdicion}
               onAjustarStock={(producto) => abrirDialogo({ tipo: "ajuste", producto })}
               onDarDeBaja={(producto) => abrirDialogo({ tipo: "baja", producto })}
             />
