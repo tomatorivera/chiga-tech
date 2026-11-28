@@ -71,6 +71,14 @@ export function describirAlerta(
   return { titulo: "Stock bajo", texto: `${quedan} y ${minimo}` };
 }
 
+export const movimientoInicial: FormularioMovimiento = {
+  tipo: "Ingreso",
+  sentido: "Restar",
+  cantidad: "",
+  proveedor: "",
+  motivo: "",
+};
+
 export function motivoValido(motivo: string): boolean {
   const texto = motivo.trim();
   return texto !== "" && texto.length <= LARGO_MAXIMO_MOTIVO;

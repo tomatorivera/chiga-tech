@@ -1,3 +1,4 @@
+import type { ActionStatus } from "../../../shared/types/action.types";
 import type { TipoMovimiento } from "../models/MovimientoStockCrearDTO";
 import type { ProductoDTO } from "../models/ProductoDTO";
 
@@ -48,3 +49,7 @@ export interface FormularioProducto {
 
 export type CampoObligatorioProducto =
   "codigos" | "nombre" | "categoria" | "costo" | "precio" | "minimo";
+
+// Como ActionStatus, pero el éxito trae el producto como quedó guardado.
+export type EstadoAccionProducto<TCampo extends string> =
+  Exclude<ActionStatus<TCampo>, { status: "ok" }> | { status: "ok"; producto: ProductoDTO };
