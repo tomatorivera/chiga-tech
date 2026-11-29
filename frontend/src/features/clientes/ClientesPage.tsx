@@ -1,13 +1,19 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Notice } from "../../shared/components/Notice";
 import { PageHeader } from "../../shared/components/PageHeader";
+import { Toast } from "../../shared/components/Toast";
 import { useDetailPanel } from "../../shared/hooks/useDetailPanel";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle";
+import { useToast } from "../../shared/hooks/useToast";
 import { ClientDetailPanel } from "./components/ClientDetailPanel";
 import { ClientFilters } from "./components/ClientFilters";
 import { ClientKpis } from "./components/ClientKpis";
 import { ClientResults } from "./components/ClientResults";
 import { useBusquedaClientes } from "./hooks/useBusquedaClientes";
+import { useEdicionCliente } from "./hooks/useEdicionCliente";
+import type { ClienteDTO } from "./models/ClienteDTO";
+import type { FiltroClientes } from "./types/clientes.types";
+import { filtrarClientes } from "./utils/clientes.utils";
 
 export const ClientesPage = () => {
   useDocumentTitle("Clientes");
@@ -24,13 +30,51 @@ export const ClientesPage = () => {
     clientes,
     resultados,
     catalogo,
+    recargar,
   } = useBusquedaClientes();
+  const aviso = useToast();
+  const [busquedaPendiente, setBusquedaPendiente] = useState<string | null>(null);
   const panel = useDetailPanel(clientes, { fallbackFocus: inputRef });
+  const edicion = useEdicionCliente(panel.open ? panel.shown : null);
+
+  // Mientras se pregunta si descartar, el buscador muestra lo tipeado; «Seguir editando» lo revierte.
+  const salir = (accion: () => void, texto: string | null = null) => {
+    setBusquedaPendiente(texto);
+    edicion.salir(accion);
+  };
+  const busquedaVisible =
+    edicion.descartando && busquedaPendiente !== null ? busquedaPendiente : busqueda;
+  const panelDetalle = {
+    ...panel,
+    close: () => (edicion.descartando ? edicion.seguirEditando() : salir(panel.close)),
+    toggle: (cliente: ClienteDTO, abridor: HTMLElement) =>
+      salir(() => panel.toggle(cliente, abridor)),
+  };
+
+  const actualizarBusqueda = (valor: string) =>
+    salir(() => {
+      panel.clear();
+      setBusqueda(valor);
+    }, valor);
+
+  const cambiarFiltro = (siguiente: FiltroClientes) => {
+    const sacaAlCliente =
+      edicion.editando &&
+      panelDetalle.shown !== null &&
+      filtrarClientes([panelDetalle.shown], siguiente).length === 0;
+    if (sacaAlCliente) salir(() => setFiltro(siguiente));
+    else setFiltro(siguiente);
+  };
 
   const mostrarTodos = () => {
-    panel.clear();
-    setBusqueda("");
+    actualizarBusqueda("");
     setFiltro("Todos");
+  };
+
+  const edicionGuardada = async (cliente: ClienteDTO) => {
+    await recargar();
+    edicion.cancelar();
+    aviso.show(`Se guardaron los cambios de «${cliente.nombreRazonSocial}»`);
   };
 
   return (
@@ -46,10 +90,10 @@ export const ClientesPage = () => {
 
           <ClientFilters
             inputRef={inputRef}
-            busqueda={busqueda}
-            onBusquedaChange={setBusqueda}
+            busqueda={busquedaVisible}
+            onBusquedaChange={actualizarBusqueda}
             filtro={filtro}
-            onFiltroChange={setFiltro}
+            onFiltroChange={cambiarFiltro}
             resultados={resultados}
             cargando={cargando}
           />
@@ -71,16 +115,24 @@ export const ClientesPage = () => {
                 visibles={clientes}
                 busqueda={busqueda.trim()}
                 filtro={filtro}
-                seleccionadoId={panel.selectedId}
-                onSelect={panel.toggle}
+                seleccionadoId={panelDetalle.selectedId}
+                onSelect={panelDetalle.toggle}
                 onMostrarTodos={mostrarTodos}
               />
             </section>
 
-            <ClientDetailPanel panel={panel} />
+            <ClientDetailPanel
+              panel={panelDetalle}
+              edicion={edicion}
+              onEditar={edicion.empezar}
+              onCancelarEdicion={() => salir(() => undefined)}
+              onGuardado={edicionGuardada}
+            />
           </div>
         </div>
       </div>
+
+      <Toast message={aviso.message} />
     </>
   );
 };

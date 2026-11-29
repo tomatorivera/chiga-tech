@@ -8,6 +8,7 @@ interface TextFieldProps extends Omit<
   label: ReactNode;
   value: string;
   onValueChange: (value: string) => void;
+  hideLabel?: boolean;
   optional?: boolean;
   error?: boolean;
   message?: ReactNode;
@@ -22,6 +23,7 @@ export function TextField({
   label,
   value,
   onValueChange,
+  hideLabel,
   optional,
   error = false,
   message,
@@ -40,6 +42,7 @@ export function TextField({
       label={label}
       htmlFor={id}
       messageId={messageId}
+      hideLabel={hideLabel}
       optional={optional}
       error={error}
       message={message}
