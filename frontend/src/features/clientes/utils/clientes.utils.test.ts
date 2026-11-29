@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { iniciales, normalizarDocumento, textoDeSaldo, validarDocumento } from "./clientes.utils";
+import { clientesDeEjemplo } from "../services/clientes.mock-data";
+import {
+  alertaDeCredito,
+  coincideBusqueda,
+  filtrarClientes,
+  iniciales,
+  normalizarDocumento,
+  textoDeSaldo,
+  validarDocumento,
+} from "./clientes.utils";
 
 const sinEspaciosEspeciales = (texto: string) => texto.replace(/\s/g, " ");
 
@@ -68,5 +77,70 @@ describe("iniciales", () => {
     ["", ""],
   ])("%j da %j", (nombre, esperado) => {
     expect(iniciales(nombre)).toBe(esperado);
+  });
+});
+
+describe("filtrarClientes", () => {
+  it("deja a todos con Todos", () => {
+    expect(filtrarClientes(clientesDeEjemplo, "Todos")).toHaveLength(clientesDeEjemplo.length);
+  });
+
+  it("deja solo a los que tienen cuenta corriente", () => {
+    const filtrados = filtrarClientes(clientesDeEjemplo, "Con cuenta corriente");
+
+    expect(filtrados.length).toBeGreaterThan(0);
+    expect(filtrados.every((cliente) => cliente.cuentaCorriente !== null)).toBe(true);
+  });
+
+  it("deja solo a los deshabilitados", () => {
+    const filtrados = filtrarClientes(clientesDeEjemplo, "Deshabilitados");
+
+    expect(filtrados.map((cliente) => cliente.nombreRazonSocial)).toEqual([
+      "Carlos Ruiz",
+      "Pablo Sosa",
+    ]);
+  });
+});
+
+describe("coincideBusqueda", () => {
+  const cliente = { nombreRazonSocial: "Tecno Norte S.R.L.", nroDocumento: "30712345678" };
+
+  it.each(["tecno", "NORTE s.r", "30-71234567-8", "712345"])("encuentra con %j", (texto) => {
+    expect(coincideBusqueda(cliente, texto)).toBe(true);
+  });
+
+  it.each(["sur", "999", "abc123"])("no encuentra con %j", (texto) => {
+    expect(coincideBusqueda(cliente, texto)).toBe(false);
+  });
+
+  it("no busca en el documento de un cliente sin documento", () => {
+    const sinDocumento = { nombreRazonSocial: "Consumidor Final", nroDocumento: null };
+
+    expect(coincideBusqueda(sinDocumento, "30")).toBe(false);
+  });
+});
+
+describe("alertaDeCredito", () => {
+  it("no avisa por debajo del 90% del límite", () => {
+    expect(alertaDeCredito({ saldo: 89999, limiteCredito: 100000 })).toBeNull();
+  });
+
+  it("avisa cuánto le queda al llegar al 90%", () => {
+    const alerta = alertaDeCredito({ saldo: 90000, limiteCredito: 100000 });
+
+    expect(alerta).toMatchObject({ titulo: "Cerca del límite de crédito", excedido: false });
+    expect(sinEspaciosEspeciales(alerta?.texto ?? "")).toContain("hasta $ 10.000 más");
+  });
+
+  it("avisa cuánto se pasó al superar el límite", () => {
+    const alerta = alertaDeCredito({ saldo: 120000, limiteCredito: 100000 });
+
+    expect(alerta).toMatchObject({ titulo: "Superó el límite de crédito", excedido: true });
+    expect(sinEspaciosEspeciales(alerta?.texto ?? "")).toContain("Debe $ 20.000 más");
+  });
+
+  it("no avisa con saldo a favor ni sin deuda", () => {
+    expect(alertaDeCredito({ saldo: -5000, limiteCredito: 0 })).toBeNull();
+    expect(alertaDeCredito({ saldo: 0, limiteCredito: 0 })).toBeNull();
   });
 });

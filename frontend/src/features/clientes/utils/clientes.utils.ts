@@ -1,5 +1,6 @@
 import { formatPrice } from "../../../shared/utils/format";
 import type { ClienteDTO, CuentaCorrienteDTO, TipoDocumento } from "../models/ClienteDTO";
+import type { FiltroClientes } from "../types/clientes.types";
 
 export function normalizarDocumento(texto: string): string {
   return texto.replace(/[.\-\s]/g, "");
@@ -50,4 +51,39 @@ export function coincideBusqueda(
   if (!texto) return true;
   if (sinTildes(nombreRazonSocial).includes(sinTildes(texto))) return true;
   return /^[\d.\-\s]+$/.test(texto) && !!nroDocumento?.includes(normalizarDocumento(texto));
+}
+
+export function filtrarClientes(
+  clientes: readonly ClienteDTO[],
+  filtro: FiltroClientes,
+): ClienteDTO[] {
+  if (filtro === "Con cuenta corriente") {
+    return clientes.filter((cliente) => cliente.cuentaCorriente !== null);
+  }
+  if (filtro === "Deshabilitados")
+    return clientes.filter((cliente) => cliente.estado === "Inactivo");
+  return [...clientes];
+}
+
+const CERCA_DEL_LIMITE = 0.9;
+
+// Avisa cuando la deuda llega al 90% del límite de crédito o lo supera.
+export function alertaDeCredito({
+  saldo,
+  limiteCredito,
+}: CuentaCorrienteDTO): { titulo: string; texto: string; excedido: boolean } | null {
+  if (saldo < limiteCredito * CERCA_DEL_LIMITE || saldo <= 0) return null;
+  const limite = formatPrice(limiteCredito);
+  if (saldo > limiteCredito) {
+    return {
+      titulo: "Superó el límite de crédito",
+      texto: `Debe ${formatPrice(saldo - limiteCredito)} más que su límite de ${limite}. No puede comprar a cuenta hasta que pague.`,
+      excedido: true,
+    };
+  }
+  return {
+    titulo: "Cerca del límite de crédito",
+    texto: `Puede comprar a cuenta hasta ${formatPrice(limiteCredito - saldo)} más: el límite es ${limite}.`,
+    excedido: false,
+  };
 }
