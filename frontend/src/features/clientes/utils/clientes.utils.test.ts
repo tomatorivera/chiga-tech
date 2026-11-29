@@ -4,6 +4,7 @@ import {
   alertaDeCredito,
   coincideBusqueda,
   filtrarClientes,
+  formatearDocumento,
   iniciales,
   normalizarDocumento,
   textoDeSaldo,
@@ -142,5 +143,18 @@ describe("alertaDeCredito", () => {
   it("no avisa con saldo a favor ni sin deuda", () => {
     expect(alertaDeCredito({ saldo: -5000, limiteCredito: 0 })).toBeNull();
     expect(alertaDeCredito({ saldo: 0, limiteCredito: 0 })).toBeNull();
+  });
+});
+
+describe("formatearDocumento", () => {
+  it.each([
+    ["DNI", "28456789", "28.456.789"],
+    ["DNI", "5123456", "5.123.456"],
+    ["CUIT", "30712345678", "30-71234567-8"],
+    ["CUIL", "27333444556", "27-33344455-6"],
+    ["Pasaporte", "AB123456", "AB123456"],
+    ["CUIT", "123", "123"],
+  ] as const)("%s %j se muestra %j", (tipo, nro, esperado) => {
+    expect(formatearDocumento(tipo, nro)).toBe(esperado);
   });
 });

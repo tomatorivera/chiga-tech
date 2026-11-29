@@ -87,3 +87,24 @@ export function alertaDeCredito({
     excedido: false,
   };
 }
+
+const nombresDeDocumento: Record<TipoDocumento, string> = {
+  DNI: "Documento Nacional de Identidad",
+  CUIL: "Código Único de Identificación Laboral",
+  CUIT: "Clave Única de Identificación Tributaria",
+  Pasaporte: "Pasaporte",
+  Otro: "Otro documento",
+};
+
+export const nombreDeTipoDocumento = (tipo: TipoDocumento) => nombresDeDocumento[tipo];
+
+const formatoDni = new Intl.NumberFormat("es-AR", { useGrouping: true });
+
+// Para mostrar: 28.456.789 y 30-71234567-8. Lo que no es DNI, CUIL ni CUIT queda como está.
+export function formatearDocumento(tipo: TipoDocumento, nro: string): string {
+  if (tipo === "DNI" && /^\d+$/.test(nro)) return formatoDni.format(Number(nro));
+  if ((tipo === "CUIL" || tipo === "CUIT") && /^\d{11}$/.test(nro)) {
+    return `${nro.slice(0, 2)}-${nro.slice(2, 10)}-${nro.slice(10)}`;
+  }
+  return nro;
+}
