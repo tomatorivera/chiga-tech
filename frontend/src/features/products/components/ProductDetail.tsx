@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { ArrowUpDown, Ban, Barcode, MapPin, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, Ban, Barcode, MapPin, TriangleAlert } from "lucide-react";
 import { Button } from "../../../shared/components/Button";
+import { DetailField } from "../../../shared/components/DetailField";
 import { Notice } from "../../../shared/components/Notice";
 import { formatPrice } from "../../../shared/utils/format";
 import type { ProductoDTO } from "../models/ProductoDTO";
@@ -11,33 +11,6 @@ import {
   describirStockMinimo,
   presentarStock,
 } from "../utils/stock.utils";
-
-const valorDestacado = "font-display text-[28px] leading-[1.2] font-semibold tracking-[-0.01em]";
-const etiqueta = "text-sm font-semibold text-ink-soft";
-
-interface DatoProductoProps {
-  icon: LucideIcon;
-  label: string;
-  valorClassName?: string;
-  children: ReactNode;
-}
-
-function DatoProducto({ icon: Icon, label, valorClassName, children }: DatoProductoProps) {
-  return (
-    <div className="relative flex min-w-0 flex-col gap-1 pl-12">
-      <dt className={etiqueta}>
-        <span
-          aria-hidden="true"
-          className="absolute top-0 left-0 inline-flex size-9 items-center justify-center rounded-lg bg-canvas text-ink-soft"
-        >
-          <Icon size={18} />
-        </span>
-        {label}
-      </dt>
-      <dd className={valorClassName}>{children}</dd>
-    </div>
-  );
-}
 
 interface ProductDetailProps {
   producto: ProductoDTO;
@@ -69,14 +42,14 @@ export function ProductDetail({ producto, onAjustarStock }: ProductDetailProps) 
 
       <div className="flex flex-col gap-3">
         <dl className="flex flex-col gap-1 rounded-xl bg-canvas p-4">
-          <dt className={etiqueta}>Precio unitario sin IVA</dt>
-          <dd className={valorDestacado}>{formatPrice(producto.precioUnitario)}</dd>
+          <dt className="detail-label">Precio unitario sin IVA</dt>
+          <dd className="detail-highlight">{formatPrice(producto.precioUnitario)}</dd>
         </dl>
         <div className="flex flex-col gap-3 rounded-xl bg-canvas p-4">
           <dl className="flex flex-col gap-1">
-            <dt className={etiqueta}>Stock actual</dt>
+            <dt className="detail-label">Stock actual</dt>
             <dd
-              className={`inline-flex items-center gap-2 ${valorDestacado} ${stock.colorClassName}`}
+              className={`inline-flex items-center gap-2 detail-highlight ${stock.colorClassName}`}
             >
               {stock.alerta && <TriangleAlert size={22} strokeWidth={2.2} aria-hidden="true" />}
               {describirStock(producto.stockActual)}
@@ -90,14 +63,14 @@ export function ProductDetail({ producto, onAjustarStock }: ProductDetailProps) 
       </div>
 
       <dl className="flex flex-col gap-4">
-        <DatoProducto
+        <DetailField
           icon={MapPin}
           label="Ubicación en el depósito"
-          valorClassName={ubicacion && !inactivo ? "text-ink" : "text-muted"}
+          valueClassName={ubicacion && !inactivo ? "text-ink" : "text-muted"}
         >
           {ubicacion ?? "Sin ubicación cargada"}
-        </DatoProducto>
-        <DatoProducto
+        </DetailField>
+        <DetailField
           icon={Barcode}
           label={`Tiene ${codigos.length === 1 ? "1 código de barras" : `${codigos.length} códigos de barras`}`}
         >
@@ -108,7 +81,7 @@ export function ProductDetail({ producto, onAjustarStock }: ProductDetailProps) 
               </li>
             ))}
           </ul>
-        </DatoProducto>
+        </DetailField>
       </dl>
     </>
   );
