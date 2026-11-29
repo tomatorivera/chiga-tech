@@ -2,7 +2,7 @@ import type { MovimientoStockCrearDTO } from "../models/MovimientoStockCrearDTO"
 import { productosService } from "../services/productos.service";
 import type { EstadoAccionProducto, FormularioMovimiento } from "../types/productos.types";
 import { movimientoInicial, validarMovimiento } from "../utils/stock.utils";
-import { errorDelServidor } from "./error-del-servidor";
+import { errorDelServidor } from "../../../shared/lib/error-del-servidor";
 
 type CampoMovimiento = "cantidad" | "proveedor" | "motivo";
 export type EstadoAjustarStock = EstadoAccionProducto<CampoMovimiento>;

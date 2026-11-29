@@ -16,3 +16,12 @@ const precioConCentavos = formatoMoneda(2);
 export function formatPrice(precio: number): string {
   return (Number.isInteger(precio) ? precioEntero : precioConCentavos).format(precio);
 }
+
+export function parsearMonto(texto: string): number | null {
+  // Acepta el formato local: "21.000" son veintiún mil y "21,5" veintiuno con cincuenta.
+  const normalizado = texto.trim().replaceAll(".", "").replace(",", ".");
+  const [entero, decimales = "0", ...resto] = normalizado.split(".");
+  const esNumero = resto.length === 0 && /^\d+$/.test(entero) && /^\d+$/.test(decimales);
+
+  return esNumero ? Number(normalizado) : null;
+}

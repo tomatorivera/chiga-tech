@@ -8,7 +8,7 @@ import type {
   FormularioProducto,
 } from "../types/productos.types";
 import { formularioVacio, validarFormularioProducto } from "../utils/productos.utils";
-import { errorDelServidor } from "./error-del-servidor";
+import { errorDelServidor } from "../../../shared/lib/error-del-servidor";
 
 export type EstadoGuardarProducto = EstadoAccionProducto<CampoObligatorioProducto>;
 

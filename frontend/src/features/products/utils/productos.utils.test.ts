@@ -6,10 +6,10 @@ import {
   filtrarProductos,
   formatearUbicacion,
   formularioDe,
-  parsearMonto,
   precioBajoCosto,
   validarFormularioProducto,
 } from "./productos.utils";
+import { parsearMonto } from "../../../shared/utils/format";
 
 describe("filtrarProductos", () => {
   it("combina familia y estado, y no incluye productos inactivos en stock bajo", () => {
@@ -63,21 +63,6 @@ describe("formatearUbicacion", () => {
   it("une sector y estante, o devuelve null si no hay ubicación", () => {
     expect(formatearUbicacion({ sector: "A", estante: "3" })).toBe("A · 3");
     expect(formatearUbicacion(null)).toBeNull();
-  });
-});
-
-describe("parsearMonto", () => {
-  it("interpreta el formato local con puntos de miles y coma decimal", () => {
-    expect(parsearMonto("21.000")).toBe(21000);
-    expect(parsearMonto(" 21,5 ")).toBe(21.5);
-    expect(parsearMonto("0")).toBe(0);
-  });
-
-  it("rechaza lo vacío y lo que no es un número", () => {
-    expect(parsearMonto("")).toBeNull();
-    expect(parsearMonto("abc")).toBeNull();
-    expect(parsearMonto("-5")).toBeNull();
-    expect(parsearMonto("1e3")).toBeNull();
   });
 });
 

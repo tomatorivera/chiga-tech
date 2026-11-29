@@ -1,5 +1,5 @@
-import { getErrorMessage, getFieldErrors } from "../../../shared/lib/http";
-import type { ActionStatus } from "../../../shared/types/action.types";
+import { getErrorMessage, getFieldErrors } from "./http";
+import type { ActionStatus } from "../types/action.types";
 
 // Lleva cada error del servidor al campo del formulario que lo muestra. Si ninguno tiene dónde
 // mostrarse, devuelve el mensaje general para que el error no se pierda.

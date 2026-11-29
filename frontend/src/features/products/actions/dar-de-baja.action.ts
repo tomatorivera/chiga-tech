@@ -1,7 +1,7 @@
 import { productosService } from "../services/productos.service";
 import type { EstadoAccionProducto } from "../types/productos.types";
 import { motivoValido } from "../utils/stock.utils";
-import { errorDelServidor } from "./error-del-servidor";
+import { errorDelServidor } from "../../../shared/lib/error-del-servidor";
 
 export type EstadoDarDeBaja = EstadoAccionProducto<"motivo">;
 

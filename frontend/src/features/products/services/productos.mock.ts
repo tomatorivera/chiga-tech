@@ -1,4 +1,4 @@
-import { errorDeApi } from "../../../shared/lib/http";
+import { errorDeValidacion, esperarRespuesta, noEncontrado } from "../../../shared/lib/mock";
 import type { ProductoDTO } from "../models/ProductoDTO";
 import type { ProductoGuardarDTO } from "../models/ProductoGuardarDTO";
 import { coincideBusqueda } from "../utils/productos.utils";
@@ -6,17 +6,6 @@ import { categoriasDeEjemplo, productosDeEjemplo } from "./productos.mock-data";
 import type { IProductosService } from "./productos.service";
 
 const LIMITE_BUSQUEDA = 20;
-
-const esperarRespuesta = () =>
-  new Promise<void>((resolve) => setTimeout(resolve, 300 + Math.random() * 300));
-
-const noEncontrado = (detail: string) => errorDeApi(404, { title: "Not Found", detail });
-
-const errorDeValidacion = (campo: keyof ProductoGuardarDTO, mensaje: string) =>
-  errorDeApi(400, {
-    title: "One or more validation errors occurred.",
-    errors: { [campo]: [mensaje] },
-  });
 
 // Imita al backend en memoria: cada instancia tiene su propia copia de los productos.
 export function crearProductosMockService(
