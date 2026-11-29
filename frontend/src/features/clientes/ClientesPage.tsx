@@ -7,11 +7,13 @@ import { Toast } from "../../shared/components/Toast";
 import { useDetailPanel } from "../../shared/hooks/useDetailPanel";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle";
 import { useToast } from "../../shared/hooks/useToast";
+import { getErrorMessage } from "../../shared/lib/http";
 import { ClientDetailPanel } from "./components/ClientDetailPanel";
 import { ClientDialog } from "./components/dialogs/ClientDialog";
 import { ClientFilters } from "./components/ClientFilters";
 import { ClientKpis } from "./components/ClientKpis";
 import { ClientResults } from "./components/ClientResults";
+import { clientesService } from "./services/clientes.service";
 import { useBusquedaClientes } from "./hooks/useBusquedaClientes";
 import { useEdicionCliente } from "./hooks/useEdicionCliente";
 import type { ClienteDTO } from "./models/ClienteDTO";
@@ -90,6 +92,25 @@ export const ClientesPage = () => {
     aviso.show(`Se agregó «${nuevo.nombreRazonSocial}».`);
   };
 
+  const terminarCambio = async (mensaje: string) => {
+    await recargar();
+    cerrarDialogo();
+    aviso.show(mensaje);
+  };
+
+  const clienteDadoDeBaja = (cliente: ClienteDTO) =>
+    terminarCambio(`«${cliente.nombreRazonSocial}» quedó deshabilitado`);
+
+  const reactivar = async (cliente: ClienteDTO) => {
+    try {
+      await clientesService.reactivar(cliente.id);
+    } catch (cause) {
+      aviso.show(getErrorMessage(cause));
+      return;
+    }
+    await terminarCambio(`Se reactivó «${cliente.nombreRazonSocial}»`);
+  };
+
   const edicionGuardada = async (cliente: ClienteDTO) => {
     await recargar();
     edicion.cancelar();
@@ -161,12 +182,19 @@ export const ClientesPage = () => {
               onEditar={edicion.empezar}
               onCancelarEdicion={() => salir(() => undefined)}
               onGuardado={edicionGuardada}
+              onDarDeBaja={(cliente) => abrirDialogo({ tipo: "baja", cliente })}
+              onReactivar={(cliente) => void reactivar(cliente)}
             />
           </div>
         </div>
       </div>
 
-      <ClientDialog dialogo={dialogo} onClose={cerrarDialogo} onAgregado={clienteAgregado} />
+      <ClientDialog
+        dialogo={dialogo}
+        onClose={cerrarDialogo}
+        onAgregado={clienteAgregado}
+        onDadoDeBaja={clienteDadoDeBaja}
+      />
       <Toast message={aviso.message} />
     </>
   );

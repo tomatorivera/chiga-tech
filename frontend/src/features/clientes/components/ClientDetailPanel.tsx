@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { Pencil, Save, TriangleAlert } from "lucide-react";
+import { Ban, Pencil, RotateCcw, Save, TriangleAlert } from "lucide-react";
 import { Button } from "../../../shared/components/Button";
 import { DetailPanel } from "../../../shared/components/DetailPanel";
 import type { DetailPanelState } from "../../../shared/hooks/useDetailPanel";
@@ -23,6 +23,8 @@ interface ClientDetailPanelProps {
   onEditar: () => void;
   onCancelarEdicion: () => void;
   onGuardado: (cliente: ClienteDTO) => Promise<void>;
+  onDarDeBaja: (cliente: ClienteDTO) => void;
+  onReactivar: (cliente: ClienteDTO) => void;
 }
 
 export function ClientDetailPanel({
@@ -31,6 +33,8 @@ export function ClientDetailPanel({
   onEditar,
   onCancelarEdicion,
   onGuardado,
+  onDarDeBaja,
+  onReactivar,
 }: ClientDetailPanelProps) {
   const cliente = panel.shown;
   const { editando, descartando } = edicion;
@@ -42,6 +46,7 @@ export function ClientDetailPanel({
   const editarRef = useRef<HTMLButtonElement>(null);
   const guardarRef = useRef<HTMLButtonElement>(null);
   const seguirRef = useRef<HTMLButtonElement>(null);
+  const darDeBajaRef = useRef<HTMLButtonElement>(null);
   const antes = useRef({ editando, descartando });
   const preguntaId = useId();
 
@@ -56,6 +61,14 @@ export function ClientDetailPanel({
   }, [editando, descartando]);
 
   const editable = cliente !== null && !cliente.esConsumidorFinal;
+  const inactivo = cliente?.estado === "Inactivo";
+  const estabaInactivo = useRef({ id: cliente?.id, inactivo });
+
+  useEffect(() => {
+    const previo = estabaInactivo.current;
+    estabaInactivo.current = { id: cliente?.id, inactivo };
+    if (previo.id === cliente?.id && previo.inactivo && !inactivo) darDeBajaRef.current?.focus();
+  }, [cliente?.id, inactivo]);
 
   return (
     <DetailPanel
@@ -98,9 +111,32 @@ export function ClientDetailPanel({
           </>
         ) : (
           editable && (
-            <Button key="editar" ref={editarRef} variant="primary" icon={Pencil} onClick={onEditar}>
-              Editar cliente
-            </Button>
+            <>
+              {inactivo ? (
+                <Button key="reactivar" icon={RotateCcw} onClick={() => onReactivar(cliente)}>
+                  Reactivar
+                </Button>
+              ) : (
+                <Button
+                  key="dar-de-baja"
+                  ref={darDeBajaRef}
+                  variant="danger"
+                  icon={Ban}
+                  onClick={() => onDarDeBaja(cliente)}
+                >
+                  Dar de baja
+                </Button>
+              )}
+              <Button
+                key="editar"
+                ref={editarRef}
+                variant="primary"
+                icon={Pencil}
+                onClick={onEditar}
+              >
+                Editar cliente
+              </Button>
+            </>
           )
         )
       }
