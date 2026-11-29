@@ -16,6 +16,12 @@ beforeEach(() => {
 
 const verMaria = "Ver detalles de María Gómez";
 
+const filaDe = (boton: HTMLElement): HTMLElement => {
+  const fila = boton.closest("tr");
+  if (!fila) throw new Error("El botón no está en una fila.");
+  return fila;
+};
+
 const sinEspacios = (texto: string | null) => (texto ?? "").replace(/\s/g, " ");
 
 describe("ClientesPage", () => {
@@ -29,20 +35,18 @@ describe("ClientesPage", () => {
   });
 
   it("lista los clientes con documento, condición frente al IVA y cuenta corriente", async () => {
-    const fila = (await screen.findByRole("button", { name: verMaria })).closest("tr");
-
-    expect(fila).not.toBeNull();
-    const celdas = within(fila as HTMLElement);
+    const fila = filaDe(await screen.findByRole("button", { name: verMaria }));
+    const celdas = within(fila);
     expect(celdas.getByText("CUIL")).not.toBeNull();
     expect(celdas.getByText("Responsable Monotributo")).not.toBeNull();
-    expect(sinEspacios(fila?.textContent ?? "")).toContain("Debe $ 470.000");
-    expect(sinEspacios(fila?.textContent ?? "")).toContain("límite: $ 500.000");
+    expect(sinEspacios(fila.textContent)).toContain("Debe $ 470.000");
+    expect(sinEspacios(fila.textContent)).toContain("límite: $ 500.000");
   });
 
   it("muestra a Consumidor Final sin documento y sin cuenta corriente", async () => {
-    const fila = (
-      await screen.findByRole("button", { name: "Ver detalles de Consumidor Final" })
-    ).closest("tr") as HTMLElement;
+    const fila = filaDe(
+      await screen.findByRole("button", { name: "Ver detalles de Consumidor Final" }),
+    );
 
     expect(within(fila).getByText("Sin documento")).not.toBeNull();
     expect(within(fila).getByText("No tiene")).not.toBeNull();

@@ -11,9 +11,7 @@ export function useFormularioCliente(inicial: FormularioCliente) {
       campo: TCampo,
       valor: FormularioCliente[TCampo],
     ) => setForm((actual) => ({ ...actual, [campo]: valor })),
-    hayCambios: (Object.keys(inicial) as (keyof FormularioCliente)[]).some(
-      (campo) => form[campo] !== inicial[campo],
-    ),
+    hayCambios: JSON.stringify(form) !== JSON.stringify(inicial),
     reiniciar: () => setForm(inicial),
   };
 }
