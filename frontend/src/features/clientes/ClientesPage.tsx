@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "../../shared/components/Button";
 import { Notice } from "../../shared/components/Notice";
 import { PageHeader } from "../../shared/components/PageHeader";
 import { Toast } from "../../shared/components/Toast";
@@ -6,13 +8,14 @@ import { useDetailPanel } from "../../shared/hooks/useDetailPanel";
 import { useDocumentTitle } from "../../shared/hooks/useDocumentTitle";
 import { useToast } from "../../shared/hooks/useToast";
 import { ClientDetailPanel } from "./components/ClientDetailPanel";
+import { ClientDialog } from "./components/dialogs/ClientDialog";
 import { ClientFilters } from "./components/ClientFilters";
 import { ClientKpis } from "./components/ClientKpis";
 import { ClientResults } from "./components/ClientResults";
 import { useBusquedaClientes } from "./hooks/useBusquedaClientes";
 import { useEdicionCliente } from "./hooks/useEdicionCliente";
 import type { ClienteDTO } from "./models/ClienteDTO";
-import type { FiltroClientes } from "./types/clientes.types";
+import type { DialogoCliente, FiltroClientes } from "./types/clientes.types";
 import { filtrarClientes } from "./utils/clientes.utils";
 
 export const ClientesPage = () => {
@@ -32,6 +35,8 @@ export const ClientesPage = () => {
     catalogo,
     recargar,
   } = useBusquedaClientes();
+  const [dialogo, setDialogo] = useState<DialogoCliente | null>(null);
+  const abridorRef = useRef<HTMLElement | null>(null);
   const aviso = useToast();
   const [busquedaPendiente, setBusquedaPendiente] = useState<string | null>(null);
   const panel = useDetailPanel(clientes, { fallbackFocus: inputRef });
@@ -71,6 +76,20 @@ export const ClientesPage = () => {
     setFiltro("Todos");
   };
 
+  const abrirDialogo = (siguiente: DialogoCliente) => {
+    if (document.activeElement instanceof HTMLElement) abridorRef.current = document.activeElement;
+    setDialogo(siguiente);
+  };
+  const cerrarDialogo = () => setDialogo(null);
+
+  const clienteAgregado = async (nuevo: ClienteDTO) => {
+    mostrarTodos();
+    await recargar("");
+    if (abridorRef.current) panelDetalle.toggle(nuevo, abridorRef.current);
+    cerrarDialogo();
+    aviso.show(`Se agregó «${nuevo.nombreRazonSocial}».`);
+  };
+
   const edicionGuardada = async (cliente: ClienteDTO) => {
     await recargar();
     edicion.cancelar();
@@ -82,6 +101,21 @@ export const ClientesPage = () => {
       <PageHeader
         title="Clientes"
         description="Revisá y gestioná los datos y la cuenta corriente de cada cliente"
+        actions={
+          <Button
+            variant="primary"
+            icon={Plus}
+            onClick={(event) => {
+              const boton = event.currentTarget;
+              salir(() => {
+                boton.focus();
+                abrirDialogo({ tipo: "alta" });
+              });
+            }}
+          >
+            Agregar cliente
+          </Button>
+        }
       />
 
       <div className="px-8 pt-6 pb-12 max-[639px]:px-4">
@@ -132,6 +166,7 @@ export const ClientesPage = () => {
         </div>
       </div>
 
+      <ClientDialog dialogo={dialogo} onClose={cerrarDialogo} onAgregado={clienteAgregado} />
       <Toast message={aviso.message} />
     </>
   );
