@@ -9,7 +9,7 @@ import { plural } from "../../../../shared/utils/format";
 import { darDeBajaAction } from "../../actions/dar-de-baja.action";
 import { useAccionProducto } from "../../hooks/useAccionProducto";
 import type { ProductoDTO } from "../../models/ProductoDTO";
-import { LARGO_MAXIMO_MOTIVO } from "../../utils/stock.utils";
+import { LARGO_MAXIMO_MOTIVO } from "../../../../shared/utils/motivo";
 
 function describirStockRestante(stock: number): string {
   const unidades = plural(Math.abs(stock), "unidad", "unidades");

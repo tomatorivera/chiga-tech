@@ -1,12 +1,11 @@
 import { plural } from "../../../shared/utils/format";
+import { motivoValido } from "../../../shared/utils/motivo";
 import type { ProductoDTO } from "../models/ProductoDTO";
 import type { MovimientoStockCrearDTO } from "../models/MovimientoStockCrearDTO";
 import type { FormularioMovimiento } from "../types/productos.types";
 
 type EstadoStock = "normal" | "bajo" | "sinStock" | "negativo";
 type StockProducto = Pick<ProductoDTO, "estado" | "stockActual" | "stockMinimo">;
-
-export const LARGO_MAXIMO_MOTIVO = 500;
 
 const unidades = (cantidad: number) => plural(cantidad, "unidad", "unidades");
 
@@ -78,11 +77,6 @@ export const movimientoInicial: FormularioMovimiento = {
   proveedor: "",
   motivo: "",
 };
-
-export function motivoValido(motivo: string): boolean {
-  const texto = motivo.trim();
-  return texto !== "" && texto.length <= LARGO_MAXIMO_MOTIVO;
-}
 
 export function validarMovimiento(form: FormularioMovimiento): {
   valido: { cantidad: boolean; motivo: boolean };

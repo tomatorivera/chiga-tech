@@ -14,7 +14,8 @@ import { useAccionProducto } from "../../hooks/useAccionProducto";
 import type { TipoMovimiento } from "../../models/MovimientoStockCrearDTO";
 import type { ProductoDTO } from "../../models/ProductoDTO";
 import type { FormularioMovimiento, SentidoAjuste } from "../../types/productos.types";
-import { LARGO_MAXIMO_MOTIVO, movimientoInicial, validarMovimiento } from "../../utils/stock.utils";
+import { LARGO_MAXIMO_MOTIVO } from "../../../../shared/utils/motivo";
+import { movimientoInicial, validarMovimiento } from "../../utils/stock.utils";
 import { StockPreview } from "../StockPreview";
 import { TipoMovimientoField } from "../formfields/TipoMovimientoField";
 
