@@ -1,5 +1,5 @@
 import { formatPrice } from "../../../shared/utils/format";
-import type { CuentaCorrienteDTO, TipoDocumento } from "../models/ClienteDTO";
+import type { ClienteDTO, CuentaCorrienteDTO, TipoDocumento } from "../models/ClienteDTO";
 
 export function normalizarDocumento(texto: string): string {
   return texto.replace(/[.\-\s]/g, "");
@@ -36,4 +36,18 @@ export function iniciales(nombre: string): string {
     .slice(0, 2)
     .map((palabra) => palabra[0].toLocaleUpperCase("es-AR"))
     .join("");
+}
+
+const sinTildes = (texto: string) =>
+  texto.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es-AR");
+
+// Busca en el nombre o, si lo escrito parece un documento, en el número sin puntos ni guiones.
+export function coincideBusqueda(
+  { nombreRazonSocial, nroDocumento }: Pick<ClienteDTO, "nombreRazonSocial" | "nroDocumento">,
+  busqueda: string,
+): boolean {
+  const texto = busqueda.trim();
+  if (!texto) return true;
+  if (sinTildes(nombreRazonSocial).includes(sinTildes(texto))) return true;
+  return /^[\d.\-\s]+$/.test(texto) && !!nroDocumento?.includes(normalizarDocumento(texto));
 }
