@@ -5,10 +5,10 @@ Punto de venta para una casa de computación. Monorepo: `backend/` (ASP.NET Core
 ## Idioma y dominio
 
 - Docs, commits, issues y PRs en español rioplatense (voseo).
-- Código en inglés. Los nombres de clases que representan objetos del dominio del problema llevan sus términos en español, tal como aparecen en `docs/CONTEXT.md`: `ClienteDTO`, `CuentaCorrienteController`. El resto de las clases puede ir en inglés: `UserRepository`, `DisabledUserException`. Los métodos y las variables pueden variar, pero preferentemente van en inglés: `getSessionUser`, `isLoading`, `handleSubmit`.
+- Código en inglés. Los nombres de clases que representan objetos del dominio del problema llevan sus términos en español, tal como aparecen en `docs/CONTEXT.md`: `ClienteDTO`, `CuentaCorrienteController`. El resto de las clases puede ir en inglés: `UserRepository`, `DisabledUserException`. Los métodos y las variables van en inglés: `getSessionUser`, `isLoading`, `handleSubmit`.
 - Usá los términos de `docs/CONTEXT.md` y respetá los ADR de `docs/adr/` del área que tocás. Los requisitos están en `docs/ERS.md` (RF-XX, RNF-XX).
 
-## Comentarios
+## Sobre los comentarios
 
 - El código busca explicarse solo: antes de escribir un comentario, probá con un nombre más claro o una función más chica.
 - Se comenta solo:
@@ -33,7 +33,7 @@ Punto de venta para una casa de computación. Monorepo: `backend/` (ASP.NET Core
 - El esquema cambia solo con archivos SQL en `db/migrations/`. El backend no tiene migraciones de EF Core.
 - `V00X__descripcion.sql` (dos guiones bajos) para estructura: un `V` commiteado es inmutable; las correcciones van en el siguiente número.
 - `R__nombre.sql` con `CREATE OR REPLACE` para funciones, triggers y vistas: se edita el mismo archivo.
-- Un cambio de esquema incluye en el mismo commit los ajustes a `db/seeds/` y a `docs/disenio/base-de-datos.mmd`.
+- Un cambio de esquema incluye en el mismo commit los ajustes a `db/seeds/` y a `docs/design/base-de-datos.mmd`.
 - Verificá con `npm run db:reset`. Casos y errores comunes: `db/casos-de-uso.md`.
 
 ## Backend <-> frontend
@@ -50,7 +50,8 @@ Punto de venta para una casa de computación. Monorepo: `backend/` (ASP.NET Core
 ## Frontend
 
 - Código por funcionalidad en `src/features/<feature>/` (`components/`, `hooks/`, `models/`); las páginas que no pertenecen a ninguna feature, en `src/pages/`; lo compartido en `src/shared/`. Rutas en `src/routes.tsx`.
-- Toda pantalla o componente visual sigue `DESIGN.md`: principios, tokens, componentes y patrones de la interfaz.
+- Toda pantalla o componente visual sigue `DESIGN.md`: principios, tokens, componentes y patrones de la interfaz. Las pantallas ya diseñadas están en el lienzo que enlaza.
+- `DESIGN.md` guarda solo reglas que sirven para armar una pantalla que todavía no existe; una pantalla puntual aparece, a lo sumo, como ejemplo. Lo que lleva cada una (indicadores, pestañas, columnas, acciones) va en su ticket, y cómo se ve, en el lienzo.
 - Estilos con Tailwind CSS v4 siempre que sea posible. CSS propio solo si Tailwind no puede lograr lo buscado de ningún modo, si lo escribió el usuario o si pidió CSS explícitamente.
 - Íconos de `lucide-react`.
 - HTML5 con etiquetas semánticas siempre que se pueda y corresponda.

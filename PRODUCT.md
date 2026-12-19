@@ -21,7 +21,7 @@ Punto de venta y gestión comercial: vender rápido en el mostrador, controlar s
 
 ## Operating Context
 
-- Monitores de escritorio, principalmente de 1366×768. No hay versión móvil.
+- Monitores de escritorio, principalmente de 1366×768. También se usa desde el navegador del celular (RNF-01), con una adaptación de la versión de escritorio.
 - Se opera con teclado, mouse y lector de código de barras.
 - Las excepciones (crédito excedido, producto o cliente inactivo, descuento mayor al tope, devoluciones) se autorizan en el momento con el código de un supervisor, o quedan pendientes de autorización.
 

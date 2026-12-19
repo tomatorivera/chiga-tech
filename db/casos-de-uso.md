@@ -47,7 +47,7 @@ El check `database` de tu PR falla con `Found more than one migration with versi
 2. Pasalo a `db/migrations/V00X__descripcion.sql`, con `X` el siguiente número libre.
 3. `npm run db:reset`: confirma que la BD se arma solo con los archivos.
 4. Si el cambio afecta a los seeds, ajustalos en el mismo commit (si no, `db:seed` falla para todos).
-5. (Opcional) Actualizá [el diagrama](../docs/disenio/base-de-datos.mmd); se puede generar con IA a partir de las migraciones.
+5. (Opcional) Actualizá [el diagrama](../docs/design/base-de-datos.mmd); se puede generar con IA a partir de las migraciones.
 6. Commiteá todo junto.
 
 Para corregir una migración ya commiteada, se crea otra.

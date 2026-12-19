@@ -1,6 +1,11 @@
 # Diseño de Chiga Tech
 
-Guía para diseñar cualquier pantalla del sistema. Sale de lo que ya está construido (login, tokens en `frontend/src/index.css`) y de la dirección elegida para el resto: un panel de regiones claras separadas por **líneas finas**, espaciado y fácil de leer. Si una pantalla nueva contradice esta guía, se corrige la pantalla o se actualiza la guía en el mismo cambio, no se deja la diferencia.
+Sistema de diseño de la interfaz: los principios, los tokens, los componentes y la forma de combinarlos para armar cualquier pantalla con el mismo criterio. Si una pantalla nueva contradice esta guía, se corrige la pantalla o se actualiza la guía en el mismo cambio, no se deja la diferencia.
+
+**Qué va acá:** solo lo que le sirve a quien arma una pantalla que todavía no existe. Los nombres de productos, clientes o ventas aparecen como ejemplo de una regla, no como definición de su pantalla. Lo demás tiene su lugar:
+
+- Cómo se ve cada pantalla ya diseñada, y la barra lateral: el lienzo [CHIGA TECH - Vistas](https://claude.ai/artifact/JQqMngKKd1QaShByUg2Vx4), en las páginas «Paginas» y «Componentes».
+- Qué lleva cada pantalla (indicadores, pestañas, columnas, acciones) y por qué: su ticket.
 
 ## 1. Para quién diseñamos
 
@@ -26,15 +31,14 @@ Los tokens viven en `@theme` de `frontend/src/index.css` y se usan como clases d
 
 | Token | Valor | Uso |
 |---|---|---|
-| `brand` | `#173b32` | Verde de la marca. Da peso: panel del login, indicador destacado, fondo de avisos destacados. No se usa como fondo de zonas que no tienen que llamar la atención, como el menú lateral. |
+| `brand` | `#173b32` | Verde de la marca. Da peso: panel del login, fondo de avisos destacados. No se usa como fondo de zonas que no tienen que llamar la atención, como el menú lateral. |
 | `accent` | `#c7e77e` | Lima de acento. Ítem activo del menú, selección de texto, detalles de marca. Nunca como color de texto sobre blanco. |
 | `canvas` | `#f8f9f5` | Fondo de la zona de contenido. |
 | `surface` | `#ffffff` | Fondo de los bloques de contenido (tarjetas, tablas, paneles). |
 | `ink` | `#1e3029` | Texto principal y cifras. |
 | `ink-soft` | `#34463e` | Etiquetas de campos y texto secundario importante. |
 | `muted` | `#636f68` | Descripciones, encabezados de tabla, metadatos. Contraste AA sobre `canvas` y `surface`. |
-| `surface-sunken` | `#eef1ea` | Fondo del menú lateral, de las tarjetas de indicador, del control segmentado y del hover de los botones fantasma. |
-| `band` | `#e3e8e0` | Sin uso en las listas nuevas, donde el encabezado de tabla lleva una línea. Se quita cuando ninguna pantalla lo use. |
+| `surface-sunken` | `#eef1ea` | Fondo del menú lateral, del control segmentado y del hover de los botones fantasma. |
 | `selected` | `rgb(82 120 99 / .09)` | Fila seleccionada y opción elegida en las tarjetas de selección. |
 | `accent-soft` | `rgb(199 231 126 / .5)` | Chip de filtro aplicado ("Mostrando 6 productos filtrados"), con texto `brand`. |
 | `line` | `#dfe5de` | Líneas finas: borde de las regiones (lista, panel de detalle), separadores entre filas y entre las partes de un bloque, y borde de los botones secundarios. |
@@ -55,7 +59,7 @@ Reglas de color:
 - El color nunca es la única señal: un estado lleva texto ("Stock bajo") y, si suma, un ícono.
 - Lo normal no lleva color: el stock normal, el cliente al día y el elemento activo van en los colores del texto. El color queda para lo que pide atención (ámbar), lo urgente (rojo) y el saldo a favor (verde).
 - El color indica estados, no clasifica: nada de puntos de color por categoría o por condición de IVA, ni avatares con inicial.
-- Los degradados quedan para el panel de marca del login. Las pantallas de trabajo usan fondos planos.
+- Los degradados y los elementos rotados quedan para el panel de marca del login. Las pantallas de trabajo usan fondos planos.
 
 ### Tipografía
 
@@ -67,8 +71,8 @@ Reglas de color:
 | Rol | Clases | Ejemplo |
 |---|---|---|
 | Título de página | `font-display text-[38px] font-bold tracking-[-0.03em] text-ink` | "Productos" |
-| Título de grupo | `font-display text-[30px] font-bold tracking-[-0.025em] text-ink` | Una familia: "Hardware" |
-| Título de subgrupo | `font-display text-[21px] font-semibold tracking-[-0.015em] text-ink` | Una categoría: "CPUs" |
+| Título de grupo | `font-display text-[30px] font-bold tracking-[-0.025em] text-ink` | "Hardware" |
+| Título de subgrupo | `font-display text-[21px] font-semibold tracking-[-0.015em] text-ink` | "CPUs" |
 | Título de panel de detalle | `font-display text-2xl font-semibold text-ink` | El nombre del producto elegido |
 | Título de bloque o diálogo | `font-display text-lg font-semibold text-ink` (22px en diálogos) | "Venta en curso", "Ajustar stock" |
 | Cifra de indicador (KPI) | `font-display text-[40px] font-bold tracking-[-0.03em] tabular-nums text-ink` | "24" |
@@ -78,7 +82,7 @@ Reglas de color:
 | Secundario | `text-sm text-muted` | Descripciones, encabezados de tabla |
 | Mínimo | `text-[13px]` | Solo ayudas y errores debajo de un campo, chips, contadores y teclas (`kbd`). Nada más chico. |
 
-El texto base es de 16px en las pantallas frecuentes (venta, productos, clientes): se lee de lejos y sin anteojos. No se baja para "hacer entrar" más datos; se muestran menos.
+El texto base es de 16px en las pantallas frecuentes (venta, productos, clientes): se lee de lejos y sin anteojos. No se baja para "hacer entrar" más datos; se muestran menos. Tampoco se usa gris claro para "despejar" la pantalla.
 
 ### Espaciado
 
@@ -92,7 +96,6 @@ Escala de Tailwind (múltiplos de 4px). Valores fijos para que todas las pantall
 | Entre etiqueta y campo | `mb-2` |
 | Entre campos de un formulario | `space-y-5` |
 | Alto de fila de tabla | 56px (`min-h-14`) como mínimo, con línea entre filas |
-| Separación entre grupos de una lista (familias) | 56px |
 
 ### Forma y profundidad
 
@@ -132,7 +135,7 @@ La jerarquía se arma con **fondos, líneas finas y espacio**:
 Reglas de las líneas:
 
 - **La línea no reemplaza al espacio.** Las filas miden lo mismo que sin línea (56px como mínimo) y los rellenos no se achican. La línea guía al ojo en listas largas; no es una excusa para apretar.
-- **Solo líneas horizontales.** No van líneas verticales entre columnas ni recuadros alrededor de cada celda.
+- **Solo líneas horizontales.** No van líneas verticales entre columnas ni recuadros alrededor de cada celda. La única excepción es el bloque de indicadores, que separa una cifra de otra.
 - **Un solo nivel de caja.** Un bloque con borde no lleva adentro tarjetas con borde; como mucho, un resumen sobre `canvas` (el precio del producto, los totales de la venta).
 
 Los controles conservan su borde propio:
@@ -142,41 +145,68 @@ Los controles conservan su borde propio:
 
 Si un bloque se siente apretado, se saca contenido; no se baja el tamaño del texto ni el alto de las filas.
 
-## 4. Estructura de la pantalla
+## 4. Cómo se arma una pantalla
+
+Casi todas las pantallas de gestión son una lista con su detalle. Se arman siempre con las mismas partes y en este orden:
+
+```
+┌──────┬─────────────────────────────────────────────────────┐
+│ menú │ Título                     [Secundaria] [Principal] │  encabezado
+│      │ Bajada de una línea                                 │
+│      │ ┌ indicadores, solo si aportan ───────────────────┐ │
+│      │ └─────────────────────────────────────────────────┘ │
+│      │ ┌ lista ───────────────────────┐ ┌ detalle ───────┐ │
+│      │ │ pestañas de estado           │ │ 3 de 11  ↑ ↓ × │ │
+│      │ │ búsqueda y selects           │ │ datos          │ │
+│      │ │ filtros aplicados            │ │                │ │
+│      │ │ tabla, agrupada si ayuda     │ │ acciones       │ │
+│      │ └──────────────────────────────┘ └────────────────┘ │
+└──────┴─────────────────────────────────────────────────────┘
+```
+
+Para definir una nueva, se responde en este orden:
+
+1. **Qué viene a hacer la persona.** De ahí salen la bajada y el único botón primario.
+2. **Qué necesita para reconocer un elemento y decidir.** Esas son las columnas; el resto va al detalle.
+3. **Qué estados busca seguido.** Esas son las pestañas, con su contador. Los demás criterios van en selects.
+4. **Si hay un orden natural para leerla** (una categoría, una urgencia), la lista se agrupa.
+5. **Qué hace más seguido con un elemento.** Es la acción a todo el ancho en el pie del detalle.
+6. **Si falta una cifra que sirva tener a mano** y que las pestañas no digan, recién ahí van indicadores.
+
+Las tareas cortas (agregar, exportar, ajustar) se resuelven en un diálogo sobre la lista, y la edición, en el mismo panel de detalle. Las piezas están en la sección 5.
 
 ### Menú lateral
 
-- Ancho de 256px, sobre `surface-sunken`, sin borde ni sombra: el menú tiene que pesar menos que la lista y el panel, que son blancos. Arriba, el logo (`Wordmark` en `brand`, con su punto `accent`) y, en la misma línea y alineado con él, el botón de 44px para contraer y expandir el menú (`PanelLeftClose` / `PanelLeftOpen`, con `aria-expanded`).
-- Ítems en `text-ink-soft font-medium`, con sus íconos del mismo color; rótulos de grupo y rol en `text-muted`. Hover con `line` y foco con `outline-focus`, como en el resto de la interfaz.
-- Cada ítem lleva **ícono y texto, siempre**: nunca solo ícono, ni siquiera colapsado. Alto de 44px, `rounded-lg`, `text-base`.
-- Ítem activo: fondo lima suave (`accent/30`) con un borde interior de 1px en `accent`, texto `brand` en `font-semibold`, ícono `primary` y `aria-current="page"`.
-- Agrupado por tarea, con un rótulo por grupo en `text-[13px] font-semibold text-muted`, alineado con el borde izquierdo de los ítems: "Mostrador" (Vender), "Ventas y clientes" (Ventas, Clientes), "Catálogo" (Productos, Categorías, Stock, Proveedores, Listas de precios) y "Administración" (Reportes, Usuarios, Auditoría, Configuración). Solo aparecen los ítems que el rol permite (RNF-05); un usuario con varios roles ve la unión.
-- "Mostrador" reúne lo que usa quien atiende la caja; por ahora, solo "Vender". "Vender" va primero y se distingue con su ícono `brand` sobre un cuadro `accent`: es la tarea más frecuente.
-- "Clientes" es un solo ítem: adentro están la gestión, la cuenta corriente, los cobros y las facturas vencidas.
-- El pie de la barra queda fijo abajo, separado por una línea `line`, con el usuario (iniciales en un círculo `surface`, nombre y su rol más alto) y el botón "Cerrar sesión", secundario y de todo el ancho. Se muestra solo el rol más alto porque los roles son jerárquicos: ese rol ya dice qué puede hacer la persona (`docs/CONTEXT.md`). La acción peligrosa de la confirmación usa `danger-ink`. Si hay una venta sin cobrar, el pie pide confirmación en el lugar ("Volver a la venta" / "Cerrar sesión igual"), sin diálogo; `Esc` vuelve.
-- El menú no muestra contadores, indicadores ni cifras: es igual en todas las pantallas.
-- Los grupos hacen scroll entre el logo y el pie, con una sombra suave arriba o abajo solo cuando hay más contenido.
-- Contraído mide 120px: cada ítem lleva el ícono arriba y el texto de 13px abajo, nunca el ícono solo. Los rótulos de grupo se mantienen completos, centrados y a 13px, aunque ocupen hasta tres líneas. Los textos largos se abrevian ("Listas de precios" → "Listas", nombre completo → nombre de pila) y "Cerrar sesión" pasa a ícono con "Salir" abajo. La confirmación de salida flota al costado.
-- Se contrae y se expande a mano con el botón junto al logo; por debajo de 1024px arranca contraído.
+Su diseño está en el lienzo. Al armar una pantalla importa esto:
+
+- Pesa menos que el contenido: va sobre `surface-sunken`, sin borde ni sombra.
+- Una pantalla nueva se suma como un ítem con **ícono y texto, siempre**, también con el menú contraído, dentro del grupo de su tarea. Lo ve solo el rol que puede usarla (RNF-05). Si es parte de otra pantalla, va adentro de ella y no suma un ítem.
+- No muestra contadores, indicadores ni cifras: es igual en todas las pantallas.
+- Ya tiene el usuario, su rol y el cierre de sesión: las páginas no los repiten.
 
 ### Encabezado de página
 
 - Título de página y una bajada de una línea que dice qué se hace ahí ("Buscá un producto para ver su precio y stock").
 - A la derecha, las acciones de la página: la principal (por ejemplo "Agregar producto") y, si hacen falta, las secundarias a su izquierda ("Exportar", "Importar"). Ninguna queda escondida en otro lado. Si no entran en una línea, bajan juntas debajo del título.
-- El usuario y su rol van en el pie del menú lateral, no acá. Sin barra con borde inferior: el encabezado se apoya en `canvas`.
+- Sin barra con borde inferior: el encabezado se apoya en `canvas`.
 
 ### Zona de contenido
 
 - Arriba, a todo el ancho, los indicadores (KPI) si los hay. Debajo, la lista en su bloque: las pestañas de estado, la búsqueda con sus filtros, la línea de filtros aplicados y la tabla (sección 5, Filtros de una lista).
-- Máximo cuatro indicadores por fila, en cualquier pantalla donde aporten un dato que sirva tener a mano para la tarea de esa vista; si solo decoran o repiten un contador que ya está a la vista, no van. Los indicadores miden todo el catálogo o todos los clientes, incluidos los dados de baja: no cambian con la búsqueda ni con los filtros.
-  - Productos no lleva indicadores: las pestañas ya cuentan el stock bajo y el faltante.
-  - Clientes lleva dos: "Deuda en cuentas corrientes", con la parte vencida en su línea de contexto ("**$ 1.060.000 vencidos** en 4 facturas", en `danger-ink`), y "Saldo a favor de clientes".
-- Diseño de dos columnas cuando hay un elemento en curso (una venta, un producto o un cliente seleccionado): la lista a la izquierda (flexible) y el panel de detalle a la derecha, de 400px (sección 5, Panel de detalle). El detalle muestra todo lo necesario sin otra pantalla.
+- Máximo cuatro indicadores por fila, en cualquier pantalla donde aporten un dato que sirva tener a mano para la tarea de esa vista; si solo decoran o repiten un contador que ya está a la vista, no van. Miden el total, incluidos los dados de baja: no cambian con la búsqueda ni con los filtros.
+- Diseño de dos columnas cuando hay un elemento en curso (la fila elegida, una operación en curso): la lista a la izquierda (flexible) y el panel de detalle a la derecha, de 400px (sección 5, Panel de detalle). El detalle muestra todo lo necesario sin otra pantalla.
 - El panel de detalle arranca a la altura de la lista, no de los indicadores, y queda fijo al hacer scroll, con su propio scroll adentro. Abrirlo angosta la lista, no los indicadores. Abierto desde una fila (clic o `Enter`), el foco va a su título.
 
 ### Celular
 
-Por debajo de 1100px el panel de detalle pasa a ser una hoja modal que sube desde abajo, con fondo oscuro detrás (`role="dialog"` y `aria-modal`; entre 640 y 1099px no pasa de `max-w-xl` y va centrada): el resto de la pantalla queda inerte y sin scroll, el foco queda atrapado en la hoja y va a su título, `Esc` o el fondo la cierran y el foco vuelve al elemento que la abrió. Eso vale cuando se abre desde una fila; si se abre al leer un código de barras, la hoja se muestra sin fondo oscuro ni bloqueo y la búsqueda conserva el foco: la página reserva el alto de la hoja al final y sube la búsqueda para que no quede tapada. En escritorio el panel en línea no bloquea nada; por debajo de 640px la pantalla se adapta a celular. Se sacrifican detalles para ganar espacio, nunca datos: lo que se saca de la lista sigue en el detalle.
+Se sacrifican detalles para ganar espacio, nunca datos: lo que se saca de la lista sigue en el detalle.
+
+Por debajo de 1100px, el panel de detalle pasa a ser una hoja que sube desde abajo:
+
+- Es modal, con fondo oscuro detrás (`role="dialog"` y `aria-modal`): el resto de la pantalla queda inerte y sin scroll, y el foco queda atrapado en la hoja y va a su título. `Esc` o el fondo la cierran y el foco vuelve al elemento que la abrió. Entre 640 y 1099px no pasa de `max-w-xl` y va centrada.
+- Si se abre al leer un código de barras, va sin fondo oscuro ni bloqueo y la búsqueda conserva el foco: la página reserva el alto de la hoja al final y sube la búsqueda para que no quede tapada.
+
+Por debajo de 640px, la pantalla se adapta a celular:
 
 - Márgenes de 16px y separación entre bloques de 32px. El título de página baja a 30px y las acciones del encabezado se reparten el ancho.
 - Los indicadores van de a dos por fila, más compactos.
@@ -200,6 +230,7 @@ Por debajo de 1100px el panel de detalle pasa a ser una hoja modal que sube desd
 
 - Todos: alto mínimo de 44px (36px solo en acciones dentro de filas de tabla), `cursor-pointer`, foco visible `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`.
 - El texto es verbo y objeto: "Cobrar venta", "Guardar cliente", "Agregar producto". Nada de "Aceptar" u "OK".
+- Los botones de acción llevan un ícono de 18px a la izquierda del texto, que refuerza el verbo (`Plus` en "Agregar producto", `Download` en "Exportar"). "Cancelar" y "Guardar" van solo con texto.
 - Mientras procesa: `LoaderCircle` girando, texto en gerundio ("Guardando…") y `disabled`. El botón no cambia de ancho bruscamente.
 - Un botón de solo ícono lleva `aria-label` y tooltip, y queda solo para acciones obvias por contexto (cerrar, quitar ítem, anterior y siguiente).
 - Si la acción tiene atajo, la tecla va adentro del botón como `kbd`, a la derecha del texto ("Editar **E**"), y en `aria-keyshortcuts`. En un botón de solo ícono, la tecla va en el tooltip ("Cerrar · Esc"). Sobre el botón primario, el `kbd` va en blanco translúcido.
@@ -217,9 +248,9 @@ Siguen el patrón ya construido en `LoginForm.tsx`:
 ### Búsqueda
 
 - Es la entrada principal de casi todo el sistema. Ancho amplio, ícono `Search`, placeholder corto que dice qué se puede buscar ("Buscá nombre o código"). Con texto, un botón "Borrar búsqueda" de 44px (ícono `X`, `text-ink-soft`) limpia el campo y le devuelve el foco; la "×" nativa del navegador se oculta.
-- Con el lector de códigos de barras, si el código coincide con un producto se abre su detalle sin sacar el foco de la búsqueda, también en la hoja de menos de 1100px, y el texto queda seleccionado, así la lectura siguiente lo reemplaza; `Enter` no hace nada.
+- Donde se lee un código de barras, si coincide con un elemento se abre su detalle sin sacar el foco de la búsqueda, también en la hoja de menos de 1100px, y el texto queda seleccionado, así la lectura siguiente lo reemplaza; `Enter` no hace nada.
 - `F2` enfoca la búsqueda desde cualquier lugar de la pantalla. La tecla se ve adentro del campo, a la derecha (`kbd`), y el campo lleva `aria-keyshortcuts="F2"`.
-- En la pantalla de venta recibe el foco al abrirla y vuelve a tenerlo después de agregar cada producto, para que el lector de código de barras funcione siempre.
+- Si la pantalla se opera con el lector, la búsqueda recibe el foco al abrirla y lo recupera después de cada lectura.
 - Busca mientras se escribe; sin resultados, lo dice en palabras y ofrece la siguiente acción ("No hay productos con 'ssd 2tb'. Probá con otro nombre").
 
 ### Filtros de una lista
@@ -235,12 +266,10 @@ Mostrando 3 de 11 productos  (Stock bajo ×) (Familia: Hardware ×)  Limpiar fil
 ```
 
 1. **Pestañas de estado.** Botones de 44px con el nombre y su cantidad en un contador ("Stock bajo 3"). Son filtros, no pestañas: cada una es un botón con `aria-pressed` dentro de un `role="group"` con nombre. Si no entran, la fila se desplaza de costado con una barra fina; nunca bajan de línea. Llevan una línea debajo.
-   - Productos: Todos · Stock bajo · Sin stock.
-   - Clientes: Todos · Con cuenta corriente · Deben · Con deuda vencida · Cerca del límite.
+   - "Todos" va primero; después, pocos estados, los que se buscan seguido.
    - Las pestañas no excluyen a los dados de baja: eso lo decide el filtro de estado.
 2. **Búsqueda y selects de filtro.** La búsqueda ocupa el ancho que sobra; a su derecha, los selects. Cada select es una caja de 48px, como la búsqueda, que dice en palabras qué está aplicado ("Familia: Todas"). Toda la caja abre el select: el `select` nativo va encima, transparente y con `aria-label`.
-   - Productos: Familia y Estado. Clientes: Condición IVA y Estado.
-   - El estado arranca en "Todos" (Activos o Inactivos; Habilitados o Deshabilitados). Elegir otro valor es un filtro más, con su chip. Así el "Mostrando…" no miente y la deuda de un cliente deshabilitado se ve en la misma lista.
+   - El select de estado va último y arranca en "Todos" (los activos y los dados de baja). Elegir otro valor es un filtro más, con su chip. Así el "Mostrando…" no miente y lo pendiente de un elemento dado de baja sigue a la vista.
    - Desde 1280px van en una sola fila; por debajo, los selects bajan de línea.
 3. **Filtros aplicados**, pegada a la fila anterior, sin línea entre las dos:
    - "Mostrando todos los productos" sin filtros; "Mostrando 3 de 11 productos" con alguno. Con `role="status"`.
@@ -255,37 +284,34 @@ No van: chips con "+" que esconden las opciones, vistas guardadas ni columnas co
 - Filas de 56px como mínimo, separadas por una línea `line`. Si el nombre ocupa dos líneas, la fila crece.
 - Encabezado de 44px en `text-sm font-medium text-ink-soft`, sin mayúsculas sostenidas, con una línea debajo.
 - Importes y cantidades alineados a la derecha con `tabular-nums`, sin partirse (`whitespace-nowrap`); texto a la izquierda.
-- El nombre no se trunca: pasa a otra línea cuando la columna se angosta. Debajo, en `text-sm text-muted`, el dato que lo identifica: el código en `font-mono` (productos) o el documento (clientes).
+- El nombre no se trunca: pasa a otra línea cuando la columna se angosta. Debajo, en `text-sm text-muted`, el dato que lo identifica, como un documento; si es un código, en `font-mono`.
 - Fila al pasar el mouse: `bg-canvas`; fila elegida: `bg-selected`, sin marca en el borde. Toda la fila abre el detalle: el nombre es el botón y su área cubre la fila. El foco pinta la fila con un contorno `focus` de 2px por dentro.
 - Pocas columnas: las que se necesitan para reconocer y decidir. Lo demás va en el detalle. Si una tabla pasa de seis columnas, sobra alguna. Cuando la lista mide menos de 768px (con el panel abierto), una consulta de contenedor oculta la columna menos necesaria, y ese dato sigue en el detalle.
-- Las listas largas se paginan, con el total en palabras ("Mostrando 25 de 312 productos"); el control de paginación todavía no está diseñado. El catálogo de productos no se pagina (ADR-0007).
-- Casillas de selección múltiple en la primera columna, para las acciones en lote (hoy, exportar lo elegido). No son paradas de `Tab`: con el foco en una fila, `Espacio` marca su casilla. La del encabezado elige todas las visibles.
-- Con teclado, la tabla es una sola parada de `Tab` (sección 8).
+- Las listas largas se paginan, con el total en palabras ("Mostrando 25 de 312 productos"). Qué se pagina y qué no lo define el ADR-0007 técnico.
+- Casillas de selección múltiple en la primera columna, solo si la lista tiene acciones en lote, como exportar lo elegido. No son paradas de `Tab`: con el foco en una fila, `Espacio` marca su casilla. La del encabezado elige todas las visibles.
+- Con teclado, la tabla es una sola parada de `Tab` (sección 7).
 
 ### Lista agrupada
 
-Para listas que se leen mejor por grupos, como productos por categoría o clientes por situación de cuenta:
+Para listas que se leen mejor por grupos, como productos por categoría o clientes por situación de cuenta. Se agrupa por un solo criterio:
 
 - La lista está siempre desplegada: se ve todo de un vistazo, sin abrir grupos.
-- Cada grupo empieza con una fila de encabezado sobre `canvas`, con una línea debajo: el nombre del grupo en semibold, la cantidad ("3 productos") en `text-muted` y, a la derecha, el total del grupo ("24 u. en stock"; en clientes, la suma de saldos en el color de la situación).
-- Productos se agrupa por categoría. Columnas: casilla, nombre con su código, ubicación, stock y precio sin IVA. Con la lista angosta se oculta la ubicación.
-- Clientes se agrupa por situación de cuenta, de la más urgente a la más tranquila ("Superaron el límite", "Cerca del límite", "Deben", "Al día"). Columnas: casilla, nombre con su documento, condición de IVA, límite y saldo. Con la lista angosta se oculta la condición de IVA. El saldo tiene un ancho mínimo de unos 140px para no partirse.
-- La deuda vencida no va en la fila: está en su pestaña ("Con deuda vencida"), en el indicador de deuda y al principio del panel del cliente.
+- Cada grupo empieza con una fila de encabezado sobre `canvas`, con una línea debajo: el nombre del grupo en semibold, la cantidad ("3 productos") en `text-muted` y, a la derecha, el total del grupo ("24 u. en stock", "Deben $ 1.240.000"), en el color del estado si el grupo es un estado.
+- Si los grupos tienen urgencia, van de la más urgente a la más tranquila ("Superaron el límite" antes que "Al día").
 
-### Tarjeta de indicador (KPI)
+### Indicadores (KPI)
 
 ```
-┌─────────────────────────────┐
-│ Total de productos  [ícono] │   etiqueta muted; ícono en cuadro surface de 36px
-│                             │
-│ 24                          │   cifra de indicador, 40px
-│ 18 activos y 6 inactivos    │   contexto: lo destacado en negrita y en el color de su estado
-└─────────────────────────────┘
+┌──────────────────────────────┬──────────────────────────────┐
+│ Deuda en cuentas corrientes  │ Saldo a favor de clientes    │   etiqueta muted
+│ $ 4.380.000                  │ $ 96.500                     │   cifra de indicador, 40px
+│ $ 1.060.000 vencidos en 4 …  │ en 3 clientes                │   contexto: lo destacado, en negrita
+└──────────────────────────────┴──────────────────────────────┘
 ```
 
-- **Normal:** bloque `bg-surface-sunken rounded-2xl`, de hasta 300px de ancho, con relleno de 20 a 24px. La etiqueta en `text-[15px] text-muted`; el ícono de 19px en un cuadro `surface rounded-[10px]`, del color del estado que mide (`primary` para un total, `warning-ink` para alertas). La línea de contexto en `text-sm text-muted`, con su primera parte en `font-bold` y en el color del estado ("**11%** de los productos activos").
-- **Destacado:** para el indicador que tiene que tomar más fuerza que el resto, el mismo bloque sobre `brand`: cifra blanca, etiqueta y contexto en blanco al 72–82%, ícono `accent` en un cuadro blanco al 10%.
-- La línea de contexto dice contra qué se compara o de qué se compone el número; nunca una cifra sola.
+- Todos van en un solo bloque blanco con borde `line`, separados entre sí por una línea fina. Sin ícono y sin variantes destacadas.
+- Etiqueta en `text-[15px] text-muted`. La cifra va en `ink`, o en el color de su estado si mide uno (`warning-ink` para una deuda).
+- La línea de contexto, en `text-sm text-muted`, dice contra qué se compara o de qué se compone el número; nunca una cifra sola. Lo que pide atención va en negrita y en el color de su estado.
 
 ### Panel de detalle
 
@@ -302,11 +328,12 @@ Para listas que se leen mejor por grupos, como productos por categoría o client
 ```
 
 - **Encabezado:** la posición en la lista ("3 de 11"), los botones de anterior y siguiente (`ChevronUp`, `ChevronDown`, deshabilitados en los extremos) y el de cerrar. Una línea lo separa del cuerpo.
-- **Cuerpo:** título de panel (`h2` con `tabIndex={-1}`), los datos y, al principio, lo que pide atención (en clientes, "Deuda vencida: $ 820.000 en 2 facturas"). Los pares etiqueta y valor van separados por una línea `line`. Tiene su propio scroll; el encabezado y el pie quedan fijos.
+- **Cuerpo:** título de panel (`h2` con `tabIndex={-1}`), los datos y, al principio, lo que pide atención ("Deuda vencida: $ 820.000 en 2 facturas"). El dato principal, si hay uno, va en grande en un resumen sobre `canvas`. Los pares etiqueta y valor van separados por una línea `line`. Tiene su propio scroll; el encabezado y el pie quedan fijos.
 - **Pie:** grilla de dos columnas.
-  - La acción más frecuente ocupa todo el ancho arriba: "Registrar cobro" (primario) en clientes con cuenta corriente, "Ajustar stock" en productos.
+  - La acción más frecuente ocupa todo el ancho arriba ("Registrar cobro").
   - Abajo, "Editar" y, a su derecha, "Dar de baja" o "Reactivar". La acción destructiva va en el extremo opuesto a la más usada, que es donde menos se toca por error. No se esconde en un menú de tres puntos: quien usa pocos sistemas no la encontraría.
   - Las acciones con atajo muestran su `kbd` (sección 5, Botones).
+- **Edición:** el mismo panel pasa a formulario, con el título "Editar cliente" y "Cancelar" y "Guardar cliente" fijos en el pie. Con algo modificado, arriba de los botones aparece "Cambios sin guardar" sobre `warning-surface`, y todo lo que haría perderlos (cerrar, `Esc`, cambiar de fila) pregunta antes de descartar.
 
 ### Chips de estado
 
@@ -320,8 +347,8 @@ Para listas que se leen mejor por grupos, como productos por categoría o client
 | Neutro: Contado, Cuenta corriente, stock normal ("Quedan 24"), condición de IVA, moneda ("ARS") | `canvas` / `ink-soft`, borde `line` |
 | Filtro aplicado ("Familia: Hardware ×") | `accent-soft` / `brand`, `rounded-full text-sm`, 36px (sección 5, Filtros de una lista) |
 
-- El stock de una fila va en chip y en peso normal: el color y la palabra ya dicen el estado.
-- La condición de IVA va abreviada como se dice en el mostrador: "Resp. Inscripto", "Resp. Monotributo", "Consumidor Final", "IVA Sujeto Exento". En el panel y en el filtro, completa.
+- Dentro de una fila, el chip va en peso normal si su color y su palabra ya dicen el estado.
+- En una lista se puede abreviar un texto largo como se dice en el mostrador ("Resp. Inscripto"). En el panel y en el filtro va completo.
 
 **Inactivo o deshabilitado.** En una lista, un elemento dado de baja lleva un ícono `Ban` en `muted` delante del nombre (`role="img"` con `aria-label` "Inactivo" o "Deshabilitado"), y toda la fila pasa a `muted`, con el nombre en peso normal. No lleva fondo propio ni rojo: es un estado administrativo, no una alarma, y el rojo al lado de una deuda se lee como un juicio sobre el cliente. Lo que sigue pidiendo atención conserva su color, como la deuda de un cliente deshabilitado.
 
@@ -329,7 +356,7 @@ Para listas que se leen mejor por grupos, como productos por categoría o client
 
 Para elegir entre pocas opciones que cambian cómo se muestra un dato ("Sin IVA · Con IVA"). Para filtrar una lista se usan las pestañas de estado (sección 5, Filtros de una lista).
 
-- Fondo `surface-sunken` `rounded-[10px]` con 4px de relleno; opciones del mismo ancho, de 40px de alto, en texto regular, con la cantidad entre paréntesis.
+- Fondo `surface-sunken` `rounded-[10px]` con 4px de relleno; opciones del mismo ancho, de 40px de alto, en texto regular.
 - La opción elegida se marca con un fondo `surface` y sombra suave que se desliza hasta ella con resorte. El texto no cambia de grosor, para que nada salte.
 - Si una opción es un estado, lleva su ícono en el color del estado.
 - Cada opción es un botón con `aria-pressed`, dentro de un `role="group"` con etiqueta visible.
@@ -338,14 +365,14 @@ Para elegir entre pocas opciones que cambian cómo se muestra un dato ("Sin IVA 
 
 Para elegir entre opciones que necesitan explicarse ("Ingreso / Ajuste", "PDF / CSV", "Todo el catálogo / Una familia / Una categoría"):
 
-- Cada opción es un botón con `aria-pressed`, `rounded-xl`, borde `line` de 1px y relleno de 14px, con título semibold y una descripción breve en `text-sm text-ink-soft`.
+- Cada opción es una etiqueta con su radio a la vista, o su casilla si se pueden elegir varias, `rounded-xl`, borde `line` de 1px y relleno de 14px, con título semibold y una descripción breve en `text-sm text-ink-soft`.
 - La elegida lleva borde `focus` de 2px (con 1px menos de relleno, para que no salte) y fondo `selected`; el hover oscurece el borde a `line-control`.
-- Cuando las opciones son excluyentes y van una debajo de la otra, llevan a la izquierda un círculo de selección.
 - Si una opción necesita un dato más (qué familia), el campo aparece debajo al elegirla.
 
 ### Avisos
 
 - En línea, arriba del contenido que afectan: como el error del login (`rounded-lg border border-danger-line bg-danger-surface px-3.5 py-3 text-sm`, ícono `CircleAlert`, `role="alert"`).
+- Una advertencia aparece en el lugar del problema (el stock bajo junto al ítem, el límite de crédito junto al cliente) y no interrumpe con un diálogo.
 - Confirmaciones breves ("Venta cobrada") como aviso emergente abajo a la derecha, con `role="status"`, que se va solo a los 5 segundos y con un enlace a lo creado ("Ver comprobante").
 
 ### Diálogos
@@ -353,45 +380,17 @@ Para elegir entre opciones que necesitan explicarse ("Ingreso / Ajuste", "PDF / 
 - Para confirmar algo que no se puede deshacer (dar de baja, rechazar una venta) y para la **autorización con código de supervisor** (ADR-0003).
 - También para tareas cortas que no justifican una pantalla, como ajustar stock o exportar.
 - `<dialog>` nativo, `rounded-2xl p-6`, título que nombra la operación y texto que explica qué va a pasar con datos concretos ("La venta de $ 172.400 a Gómez supera su límite de crédito por $ 22.400"). Las confirmaciones miden `max-w-md`; los diálogos con formulario, de 520 a 560px.
-- Los diálogos con formulario llevan arriba un ícono de 44px sobre `brand` y, antes de confirmar, un resumen sobre `canvas` que dice qué va a pasar ("Se exportan 7 productos de Hardware en «productos-hardware.pdf»"). El pie va sobre `canvas`, con el botón principal a la derecha.
+- A la izquierda del título va el ícono de la operación, en un cuadro de 44px: `accent` sobre `brand` para agregar o ajustar, `danger-ink` sobre `danger-surface` para dar de baja. Los que solo piden elegir o confirmar, como exportar o descartar cambios, van sin ícono.
+- Los diálogos con formulario llevan, antes de confirmar, un resumen sobre `canvas` que dice qué va a pasar ("Se exportan 7 productos de Hardware en «productos-hardware.pdf»"). El pie va sobre `canvas`, con el botón principal a la derecha.
 - Foco al primer campo; `Esc` cierra; el botón que confirma dice la acción ("Autorizar venta", "Dar de baja").
-- La autorización nunca saca a la persona de la venta: el diálogo se abre encima y al cerrarse la venta sigue donde estaba.
+- Un diálogo nunca saca a la persona de lo que estaba haciendo: se abre encima y, al cerrarse, la tarea sigue donde estaba. No se abre un diálogo desde otro.
 
 ### Estados vacíos y de carga
 
 - Vacío: una frase que dice por qué está vacío y la acción para salir de ahí ("Todavía no hay clientes. Agregá el primero").
-- Carga: esqueletos con la forma del contenido (filas grises de la altura real), no un spinner a pantalla completa. `LoadingScreen` actual queda solo para la verificación de sesión inicial.
+- Carga: esqueletos con la forma del contenido (filas grises de la altura real), no un spinner a pantalla completa. `LoadingScreen` queda solo para la verificación de sesión inicial.
 
-## 6. Pantalla de venta
-
-Es la pantalla más usada y la que más se cuida (RF-37 a RF-42, RNF-03). Sigue el modelo de dos columnas de las referencias de punto de venta:
-
-```
-┌───────────────────────────────────────────┬────────────────────────┐
-│ [🔍 Buscá o escaneá un producto      F2 ] │ Venta en curso         │
-│                                           │ Cliente: Consumidor    │
-│ Resultados o productos frecuentes         │ final        [Cambiar] │
-│ ┌──────────┐ ┌──────────┐ ┌──────────┐    │ ─────────────────────  │
-│ │ SSD 1 TB │ │ Mouse    │ │ Teclado  │    │ SSD 1 TB     − 1 +  🗑 │
-│ │$ 89.000  │ │$ 18.500  │ │$ 64.900  │    │ $ 89.000               │
-│ │Quedan 11 │ │Quedan 3 ⚠│ │Sin stock │    │ Mouse        − 2 +  🗑 │
-│ └──────────┘ └──────────┘ └──────────┘    │ $ 37.000               │
-│                                           │ ─────────────────────  │
-│                                           │ Subtotal     $ 126.000 │
-│                                           │ Descuento    − $ 0     │
-│                                           │ Total        $ 126.000 │
-│                                           │ Contado · Efectivo  ▾  │
-│                                           │ [  Cobrar $ 126.000  ] │
-└───────────────────────────────────────────┴────────────────────────┘
-```
-
-- **Izquierda:** búsqueda arriba, siempre con foco. Debajo, resultados como lista o tarjetas grandes con nombre, precio y stock en palabras ("Quedan 3", "Sin stock"). Un clic, `Enter` o el lector agregan el producto.
-- **Derecha:** la venta en curso, siempre visible. Cliente arriba con su saldo y límite si es cuenta corriente. Cada ítem con cantidad editable (`−`/`+` de 36px y campo numérico), precio y quitar. Abajo, el resumen sobre un fondo `canvas` y el total en cifra grande.
-- **Cobrar** es el único botón primario: ancho completo, muestra el total en el texto y tiene atajo visible (`F12` o `Ctrl+Enter`).
-- Las advertencias aparecen en el lugar del problema: stock bajo junto al ítem, límite de crédito junto al cliente, descuento mayor al 10% junto al descuento. Ninguna interrumpe con un diálogo salvo la autorización.
-- El precio que se muestra y los totales vienen calculados por el backend; el frontend no hace cuentas con dinero.
-
-## 7. Cómo se muestran los datos
+## 6. Cómo se muestran los datos
 
 - **Dinero:** `$ 18.500` con separador de miles de es-AR, sin decimales cuando son cero y con dos cuando no (`$ 18.500,50`). Saldos con palabra: "Debe $ 32.500", "A favor $ 4.000"; no un número negativo en rojo.
 - **Fechas:** `5/11/2026` y `5/11/2026 14:32` en hora de Argentina (RNF-09). En listas recientes, "Hoy 14:32" y "Ayer 18:05".
@@ -401,7 +400,7 @@ Es la pantalla más usada y la que más se cuida (RF-37 a RF-42, RNF-03). Sigue 
 - **Sin siglas ni jerga** en la interfaz: "Cuenta corriente", no "CC"; "Nota de crédito", no "NC". Los términos son los de `docs/CONTEXT.md`. La excepción es "Resp." en los chips de condición de IVA, que en el mostrador todos entienden.
 - **Etiqueta y valor juntos:** una cifra nunca aparece sola sin decir qué es.
 
-## 8. Accesibilidad y teclado
+## 7. Accesibilidad y teclado
 
 - Contraste AA en todo el texto; 3:1 en bordes de controles y en íconos que transmiten algo.
 - Objetivos de clic de 44px (36px en acciones dentro de filas).
@@ -419,30 +418,16 @@ Es la pantalla más usada y la que más se cuida (RF-37 a RF-42, RNF-03). Sigue 
   - Dentro del panel, las flechas desplazan su contenido.
 - Los atajos de una sola letra (como `E` para editar) funcionan solo con el foco dentro del panel, y nunca con `Ctrl`, `Alt` o `Cmd`. El lector de códigos teclea como un teclado: con el foco en cualquier otro lado, una lectura con letras dispararía acciones. Las flechas, `Esc` y las teclas `F` no tienen ese riesgo.
 - Ningún atajo actúa con el foco en un campo de texto o un select, salvo `F2`.
+- Ningún dato se ve solo al pasar el mouse.
 - Íconos decorativos con `aria-hidden="true"`; íconos de `lucide-react` en 18px junto al texto y 20px en el menú.
 
-## 9. Textos
+## 8. Textos
 
 - Español rioplatense con voseo: "Buscá un producto", "Agregá el primer cliente".
 - Frases cortas que dicen qué hacer, no qué falló técnicamente: "No se pudo guardar el cliente. Revisá tu conexión y probá de nuevo".
 - Títulos que nombran la cosa ("Clientes", "Venta en curso"), no slogans.
 
-## 10. Lo que no se hace
-
-- Líneas verticales entre columnas, cajas con borde adentro de cajas con borde, o filas más bajas por tener línea.
-- Indicadores o cifras en el menú lateral.
-- Colores que clasifican en vez de indicar un estado: puntos de color, avatares con inicial.
-- Nombres cortados con "…".
-- Vistas guardadas, columnas configurables o filtros escondidos detrás de un "+".
-- Más de un botón primario visible.
-- Íconos sin texto en el menú o en acciones que no son obvias.
-- Datos que solo se ven al pasar el mouse.
-- Texto de menos de 13px, o letras grises claras para "despejar" la pantalla.
-- Pantallas con más de cuatro KPI o tablas con más de seis columnas.
-- Violeta, degradados en pantallas de trabajo, elementos rotados (la tarjeta inclinada del login es parte de la marca y queda ahí).
-- Colores escritos a mano en vez de tokens (`LoadingScreen` y el encabezado de `Homepage` todavía los tienen y se migran cuando se toquen).
-
-## 11. Antes de dar una pantalla por terminada
+## 9. Antes de dar una pantalla por terminada
 
 - [ ] Una persona que nunca la vio sabe qué hacer en ella leyendo los textos.
 - [ ] Todo lo necesario para la tarea está a la vista sin abrir otro panel.
